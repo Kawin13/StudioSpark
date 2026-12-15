@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { TITLE_HARD_LIMIT } from '../shared/releaseContract.js';
 import { AppHeader } from './components/AppHeader.jsx';
 import {
   CompactBriefColumn,
@@ -25,6 +26,7 @@ export default function App() {
     selectedTitleIndex,
     error,
     isDirty,
+    isSampleBrief,
     isSubmitting,
     sessions,
     activeSessionId,
@@ -34,6 +36,7 @@ export default function App() {
     isMobileHistoryOpen,
     toast,
     updateField,
+    loadSampleBrief,
     resetBrief,
     submitBrief,
     regenerateSection,
@@ -60,6 +63,7 @@ export default function App() {
 
   const [isEditingBrief, setIsEditingBrief] = useState(false);
   const historyTriggerRef = useRef(null);
+  const titleInputRef = useRef(null);
 
   useEffect(() => {
     if (status === 'loading' || !generatedResult) {
@@ -67,15 +71,26 @@ export default function App() {
     }
   }, [status, generatedResult]);
 
+  const activeSession = sessions.find((item) => item.id === activeSessionId) || null;
+  const activeSheetNumber = activeSession?.sheetNumber ?? null;
+
   const activeSelectedTitle = generatedResult
     ? getSelectedTitle(generatedResult, selectedTitleIndex)
     : '';
-  const canExportSelectedTitle = activeSelectedTitle.length > 0;
+  const canExportSelectedTitle =
+    activeSelectedTitle.length > 0 && activeSelectedTitle.length <= TITLE_HARD_LIMIT;
+  const exportBlockedReason =
+    activeSelectedTitle.length === 0
+      ? 'Enter an export title or select another option before exporting.'
+      : activeSelectedTitle.length > TITLE_HARD_LIMIT
+        ? `Export title exceeds YouTube's ${TITLE_HARD_LIMIT}-character limit (${activeSelectedTitle.length}/${TITLE_HARD_LIMIT}).`
+        : '';
 
   const handleHeaderCopyAll = useCallback(async () => {
     if (!generatedResult || !canExportSelectedTitle) {
       notifyCopyError(
-        'Enter a preferred title or select another option before copying all.'
+        exportBlockedReason ||
+          'Enter an export title or select another option before copying all.'
       );
       return;
     }
@@ -92,6 +107,7 @@ export default function App() {
     }
   }, [
     canExportSelectedTitle,
+    exportBlockedReason,
     generatedResult,
     notifyCopied,
     notifyCopyError,
@@ -102,6 +118,15 @@ export default function App() {
     setIsEditingBrief(false);
     resetBrief();
   }, [resetBrief]);
+
+  const handleCreateFirstRelease = useCallback(() => {
+    setIsEditingBrief(false);
+    resetBrief();
+    closeMobileHistory();
+    window.requestAnimationFrame(() => {
+      titleInputRef.current?.focus();
+    });
+  }, [closeMobileHistory, resetBrief]);
 
   const handleOpenSession = useCallback(
     (sessionId) => {
@@ -134,6 +159,7 @@ export default function App() {
         historyCount={historyCount}
         hasGeneratedResult={Boolean(generatedResult)}
         canExportSelectedTitle={canExportSelectedTitle}
+        exportBlockedReason={exportBlockedReason}
         onOpenHistory={openMobileHistory}
         onNewBrief={handleNewRelease}
         onExportPackage={exportPackage}
@@ -150,27 +176,30 @@ export default function App() {
             ariaLabel="Workspace view"
             options={mobileTabOptions}
             value={mobileTab}
-            onChange={setMobileTab}
+            onChange={(nextTab) => {
+              setMobileTab(nextTab);
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            }}
           />
         </nav>
       ) : null}
 
       <main className="flex-1">
         {!showResultsStage ? (
-          /* STAGE 1 — RELEASE BRIEF COMPOSER (centered max-w-[1040px]) */
-          <div className="studio-stage-enter mx-auto w-full max-w-[1040px] px-4 py-7 sm:px-8 sm:py-12">
-            <header className="mb-8 max-w-[660px] sm:mb-10">
+          /* STAGE 1 — RELEASE BRIEF COMPOSER (consistent max-w-[1200px]) */
+          <div className="studio-stage-enter mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8 sm:py-8">
+            <header className="mb-6 max-w-[680px] sm:mb-7">
               <Eyebrow tone="muted">CREATIVE BRIEF / NEW RELEASE</Eyebrow>
-              <DisplayHeading className="mt-2.5">
+              <DisplayHeading className="mt-2">
                 Create your next release.
               </DisplayHeading>
-              <BodyText className="mt-3 text-[15px] leading-[1.6] sm:text-[16px]">
+              <BodyText className="mt-2.5 text-[15px] leading-[1.6] sm:text-[16px]">
                 Every release has a story. Let&apos;s shape yours into YouTube-ready content.
               </BodyText>
             </header>
 
             {status === 'error' && error && !generatedResult ? (
-              <div className="mb-7">
+              <div className="mb-6">
                 <ErrorState
                   title={error.title || 'Generation Failed'}
                   message={error.message}
@@ -181,15 +210,18 @@ export default function App() {
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start lg:gap-12">
               <div className="min-w-0">
                 <ReleaseBriefPanel
                   brief={brief}
                   fieldErrors={fieldErrors}
                   isDirty={isDirty}
+                  isSampleBrief={isSampleBrief}
                   isSubmitting={isSubmitting}
                   hasGeneratedResult={Boolean(generatedResult)}
+                  titleInputRef={titleInputRef}
                   onFieldChange={updateField}
+                  onLoadSampleBrief={loadSampleBrief}
                   onReset={handleNewRelease}
                   onSubmit={handleSubmitBrief}
                   onBackToResults={
@@ -198,20 +230,21 @@ export default function App() {
                 />
               </div>
 
-              <div className="hidden lg:sticky lg:top-[88px] lg:flex lg:flex-col lg:gap-6">
-                <LiveBriefSummary brief={brief} />
+              <div className="hidden lg:sticky lg:top-[84px] lg:flex lg:flex-col lg:gap-7 lg:pt-1">
                 <EmptyResultsState />
+                <LiveBriefSummary brief={brief} />
               </div>
             </div>
           </div>
         ) : (
-          /* STAGE 2 — GENERATED RELEASE MANUSCRIPT (wider max-w-[1220px]) */
-          <div className="studio-stage-enter mx-auto w-full max-w-[1220px] px-4 py-6 sm:px-8 sm:py-10">
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[336px_minmax(0,1fr)] lg:items-start lg:gap-10 xl:gap-12">
-              {/* Desktop Compact Brief Column */}
-              <div className="hidden lg:sticky lg:top-[88px] lg:block">
+          /* STAGE 2 — GENERATED RELEASE MANUSCRIPT (exact same max-w-[1200px] container) */
+          <div className="studio-stage-enter mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8 sm:py-8">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-10 xl:gap-12">
+              {/* Sticky Desktop Compact Brief Column */}
+              <div className="hidden lg:sticky lg:top-[84px] lg:block lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto lg:pr-1">
                 <CompactBriefColumn
                   brief={brief}
+                  sheetNumber={activeSheetNumber}
                   isBusy={isSubmitting}
                   onEditBrief={() => setIsEditingBrief(true)}
                   onRegenerateAll={() => submitBrief('all')}
@@ -225,9 +258,12 @@ export default function App() {
                     brief={brief}
                     fieldErrors={fieldErrors}
                     isDirty={isDirty}
+                    isSampleBrief={isSampleBrief}
                     isSubmitting={isSubmitting}
                     hasGeneratedResult
+                    titleInputRef={titleInputRef}
                     onFieldChange={updateField}
+                    onLoadSampleBrief={loadSampleBrief}
                     onReset={handleNewRelease}
                     onSubmit={handleSubmitBrief}
                     onBackToResults={() => setMobileTab('results')}
@@ -243,8 +279,11 @@ export default function App() {
               >
                 <ResultWorkspace
                   status={status}
+                  sheetNumber={activeSheetNumber}
                   releaseTitle={brief.title}
                   releaseType={brief.releaseType}
+                  creator={brief.creator}
+                  genre={brief.genre === '__custom__' ? brief.customGenre : brief.genre}
                   generatedResult={generatedResult}
                   selectedTitleIndex={selectedTitleIndex}
                   regeneratingTarget={regeneratingTarget}
@@ -278,6 +317,7 @@ export default function App() {
         onDeleteSession={deleteSession}
         onClearAll={clearAllSessions}
         onDismissStorageWarning={dismissStorageWarning}
+        onCreateFirstRelease={handleCreateFirstRelease}
         onClose={closeMobileHistory}
         returnFocusRef={historyTriggerRef}
       />

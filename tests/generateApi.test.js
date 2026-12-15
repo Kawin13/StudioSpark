@@ -52,7 +52,7 @@ const VALID_AI_PAYLOAD = {
 test('resolveModelName maps short aliases and defaults cleanly', () => {
   assert.equal(resolveModelName('hydrogen'), 'gemini-4-hydrogen');
   assert.equal(resolveModelName('gemini-3.5-flash'), 'gemini-3.5-flash');
-  assert.equal(resolveModelName(''), 'gemini-3.5-flash');
+  assert.equal(resolveModelName(''), 'gemini-3.1-flash-lite');
 });
 
 test('resolveTimeoutMs defaults to 9000ms and clamps safely under Vercel 10s ceiling', () => {
@@ -285,4 +285,38 @@ test('generate handler supports targeted section regeneration and rejects invali
   );
   assert.equal(badSectionRes.statusCode, 400);
   assert.equal(badSectionRes.json.error.code, 'VALIDATION_ERROR');
+});
+
+test('generate handler recovers from transient 503 with bounded retry and strips JSON code fences', async () => {
+  let attempts = 0;
+  const modelsSeen = [];
+  const flakyAi = {
+    models: {
+      generateContent: async ({ model }) => {
+        attempts += 1;
+        modelsSeen.push(model);
+        if (attempts === 1) {
+          const err = new Error('Service unavailable');
+          err.status = 503;
+          throw err;
+        }
+        return {
+          candidates: [{ finishReason: 'STOP' }],
+          text: `\`\`\`json\n${JSON.stringify(VALID_AI_PAYLOAD)}\n\`\`\``,
+        };
+      },
+    },
+  };
+
+  const handler = createGenerateHandler({ aiClient: flakyAi, model: 'gemini-3.5-flash' });
+  const res = createMockRes();
+  await handler(
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: VALID_BRIEF },
+    res
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(attempts, 2);
+  assert.deepEqual(modelsSeen, ['gemini-3.5-flash', 'gemini-3.1-flash-lite']);
+  assert.equal(res.json.data.titleSuggestions.length, 5);
 });

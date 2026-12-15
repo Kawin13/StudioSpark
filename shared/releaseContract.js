@@ -2,6 +2,17 @@ export const RELEASE_TYPES = ['music', 'film'];
 
 export const GENERATION_SECTIONS = ['all', 'titles', 'description', 'hashtags'];
 
+export const TITLE_STRATEGIES = [
+  'Search-focused',
+  'Emotional',
+  'Curiosity-driven',
+  'Artistic / Editorial',
+  'Genre / Audience-focused',
+];
+
+export const TITLE_SOFT_LIMIT = 70;
+export const TITLE_HARD_LIMIT = 100;
+
 export const CUSTOM_CATEGORY_VALUE = '__custom__';
 
 export const CATEGORY_OPTIONS = {
@@ -43,10 +54,34 @@ export const FIELD_LIMITS = {
   callToAction: { max: 120 },
 };
 
+const TITLE_DETAILS_SCHEMA_FIELD = {
+  type: 'ARRAY',
+  description:
+    'Exactly 5 entries aligned 1-for-1 with titleSuggestions (01 Search-focused, 02 Emotional, 03 Curiosity-driven, 04 Artistic / Editorial, 05 Genre / Audience-focused).',
+  minItems: 5,
+  maxItems: 5,
+  items: {
+    type: 'OBJECT',
+    required: ['strategy', 'rationale'],
+    properties: {
+      strategy: {
+        type: 'STRING',
+        description:
+          'Exact strategy label: Search-focused, Emotional, Curiosity-driven, Artistic / Editorial, or Genre / Audience-focused.',
+      },
+      rationale: {
+        type: 'STRING',
+        description: 'Concise 1-sentence explanation of why this title works for the release.',
+      },
+    },
+  },
+};
+
 export const YOUTUBE_IDEA_RESPONSE_SCHEMA = {
   type: 'OBJECT',
   required: [
     'titleSuggestions',
+    'titleDetails',
     'recommendedTitle',
     'recommendationReason',
     'creativeDirectionSummary',
@@ -64,6 +99,7 @@ export const YOUTUBE_IDEA_RESPONSE_SCHEMA = {
         type: 'STRING',
       },
     },
+    titleDetails: TITLE_DETAILS_SCHEMA_FIELD,
     recommendedTitle: {
       type: 'STRING',
       description: 'The single strongest YouTube title selected from titleSuggestions.',
@@ -98,7 +134,7 @@ export const YOUTUBE_IDEA_RESPONSE_SCHEMA = {
 
 export const TITLES_SECTION_RESPONSE_SCHEMA = {
   type: 'OBJECT',
-  required: ['titleSuggestions', 'recommendedTitle', 'recommendationReason'],
+  required: ['titleSuggestions', 'titleDetails', 'recommendedTitle', 'recommendationReason'],
   properties: {
     titleSuggestions: {
       type: 'ARRAY',
@@ -107,6 +143,7 @@ export const TITLES_SECTION_RESPONSE_SCHEMA = {
       maxItems: 5,
       items: { type: 'STRING' },
     },
+    titleDetails: TITLE_DETAILS_SCHEMA_FIELD,
     recommendedTitle: {
       type: 'STRING',
       description: 'The single strongest YouTube title selected from titleSuggestions.',
@@ -424,6 +461,21 @@ function validateHashtagList(rawTags) {
   return { valid: true, hashtags };
 }
 
+function normalizeTitleDetails(rawDetails) {
+  if (!Array.isArray(rawDetails) || rawDetails.length !== 5) {
+    return null;
+  }
+  return TITLE_STRATEGIES.map((defaultStrategy, idx) => {
+    const item = rawDetails[idx];
+    const strategy = sanitizeText(item?.strategy) || defaultStrategy;
+    const rationale = sanitizeText(item?.rationale);
+    return {
+      strategy,
+      rationale,
+    };
+  });
+}
+
 export function validateGeneratedContent(payload, section = 'all') {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return { valid: false, reason: 'AI response payload must be a JSON object.' };
@@ -439,10 +491,13 @@ export function validateGeneratedContent(payload, section = 'all') {
       return { valid: false, reason: 'recommendedTitle and recommendationReason are required.' };
     }
 
+    const titleDetails = normalizeTitleDetails(payload.titleDetails);
+
     return {
       valid: true,
       data: {
         titleSuggestions: titlesCheck.titleSuggestions,
+        ...(titleDetails ? { titleDetails } : {}),
         recommendedTitle,
         recommendationReason,
       },
@@ -489,10 +544,13 @@ export function validateGeneratedContent(payload, section = 'all') {
   const tagsCheck = validateHashtagList(payload.hashtags);
   if (!tagsCheck.valid) return tagsCheck;
 
+  const titleDetails = normalizeTitleDetails(payload.titleDetails);
+
   return {
     valid: true,
     data: {
       titleSuggestions: titlesCheck.titleSuggestions,
+      ...(titleDetails ? { titleDetails } : {}),
       recommendedTitle,
       recommendationReason,
       creativeDirectionSummary,

@@ -77,6 +77,17 @@ export function removeHashtagFromResult(result, tagToRemove) {
   };
 }
 
+export function truncateAtWordBoundary(text, maxChars = 140) {
+  const normalized = String(text || '').trim();
+  if (!normalized || normalized.length <= maxChars) {
+    return normalized;
+  }
+  const slice = normalized.slice(0, maxChars);
+  const lastSpace = slice.lastIndexOf(' ');
+  const cutoff = lastSpace > Math.floor(maxChars * 0.5) ? slice.slice(0, lastSpace) : slice;
+  return `${cutoff.replace(/[.,;:!?-]+$/g, '').trimEnd()}…`;
+}
+
 export function mergeRegeneratedSection(existingResult, section, incomingData, currentSelectedIndex = 0) {
   if (section === 'all' || !existingResult) {
     return {
@@ -89,13 +100,19 @@ export function mergeRegeneratedSection(existingResult, section, incomingData, c
   }
 
   if (section === 'titles') {
+    const nextResult = {
+      ...existingResult,
+      titleSuggestions: incomingData.titleSuggestions,
+      recommendedTitle: incomingData.recommendedTitle,
+      recommendationReason: incomingData.recommendationReason,
+    };
+    if (incomingData.titleDetails) {
+      nextResult.titleDetails = incomingData.titleDetails;
+    } else {
+      delete nextResult.titleDetails;
+    }
     return {
-      result: {
-        ...existingResult,
-        titleSuggestions: incomingData.titleSuggestions,
-        recommendedTitle: incomingData.recommendedTitle,
-        recommendationReason: incomingData.recommendationReason,
-      },
+      result: nextResult,
       selectedTitleIndex: findRecommendedTitleIndex(
         incomingData.titleSuggestions,
         incomingData.recommendedTitle

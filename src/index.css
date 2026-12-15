@@ -2,7 +2,7 @@
 
 @theme {
   /* Typography */
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
@@ -13,8 +13,8 @@
   --color-input-surface: #faf8f3;
 
   --color-text-primary: #18181b;
-  --color-text-secondary: #5a5952;
-  --color-text-muted: #8c8a80;
+  --color-text-secondary: #53524b;
+  --color-text-muted: #6e6c64;
 
   --color-border-subtle: #dfddd4;
   --color-border-strong: #c9c5b8;
@@ -38,9 +38,9 @@
   --bg-scrim: rgba(24, 24, 27, 0.34);
 
   --text-primary: #18181b;
-  --text-secondary: #5a5952;
-  --text-muted: #8c8a80;
-  --text-disabled: #b4b1a6;
+  --text-secondary: #53524b;
+  --text-muted: #6e6c64;
+  --text-disabled: #9f9c92;
 
   --border-subtle: #dfddd4;
   --border-strong: #c9c5b8;
@@ -75,7 +75,22 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset;
+    -webkit-text-fill-color: var(--text-primary);
+    caret-color: var(--text-primary);
+    transition: background-color 5000s ease-in-out 0s;
   }
 
   button:not(:disabled),
@@ -91,7 +106,7 @@
 
 .studio-display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
+  font-weight: 400;
 }
 
 .studio-mono {

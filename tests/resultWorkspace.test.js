@@ -7,6 +7,7 @@ import {
   getSelectedTitle,
   mergeRegeneratedSection,
   removeHashtagFromResult,
+  truncateAtWordBoundary,
   updateDescriptionText,
   updateTitleOption,
 } from '../src/utils/resultWorkspace.js';
@@ -100,4 +101,13 @@ test('getSelectedTitle does not silently fall back when selected title is emptie
   const cleared = updateTitleOption(BASE_RESULT, 1, '   ');
   assert.equal(getSelectedTitle(cleared, 1), '');
   assert.equal(getSelectedTitle(cleared, 0), 'Title One');
+});
+
+test('truncateAtWordBoundary never slices cleanly inside a word', () => {
+  const sample = 'A nocturnal electronic track exploring quiet rain-lit streets after midnight across downtown alleys.';
+  const truncated = truncateAtWordBoundary(sample, 45);
+  assert.ok(truncated.endsWith('…'));
+  assert.ok(truncated.length <= 45);
+  assert.equal(truncated.includes('explorin…'), false);
+  assert.equal(truncateAtWordBoundary('Short line', 45), 'Short line');
 });

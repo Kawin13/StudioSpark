@@ -1,23 +1,17 @@
-import { Sparkles } from 'lucide-react';
-import { BodyText, SectionHeading } from './ui/Typography.jsx';
+import { BodyText, Eyebrow } from './ui/Typography.jsx';
 
 export function EmptyResultsState() {
   return (
-    <section
-      aria-labelledby="empty-workspace-heading"
-      className="px-1 py-4"
-    >
-      <div className="mb-3 inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-[var(--accent-border)] bg-[var(--accent-light)] text-[var(--accent-primary)]">
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-      </div>
+    <section aria-labelledby="live-brief-note-heading">
+      <div className="mb-3 h-[2px] w-8 bg-[var(--accent-primary)]" aria-hidden="true" />
 
-      <SectionHeading id="empty-workspace-heading" as="h2" className="text-[26px] leading-[1.16]">
-        Your next great idea starts here.
-      </SectionHeading>
+      <Eyebrow id="live-brief-note-heading" tone="primary">
+        Live Brief
+      </Eyebrow>
 
-      <BodyText className="mt-2.5 text-[14px] leading-[22px]">
-        Complete your release brief and we&apos;ll prepare five title ideas, a recommended title, a
-        YouTube description, and discovery hashtags.
+      <BodyText className="mt-2 text-[14px] leading-[1.65]">
+        Complete the brief to generate five strategic YouTube title angles, editorial descriptions,
+        hashtags, and a live preview sheet.
       </BodyText>
     </section>
   );

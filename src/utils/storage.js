@@ -109,12 +109,21 @@ export function isValidDraftBrief(draft) {
   return DRAFT_STRING_KEYS.every((key) => typeof draft[key] === 'string');
 }
 
+export function formatSheetNumber(sheetNumber) {
+  const num = Number(sheetNumber);
+  if (!Number.isInteger(num) || num <= 0) {
+    return '';
+  }
+  return `Release Sheet No. ${String(num).padStart(3, '0')}`;
+}
+
 export function loadHistoryState(storage = getDefaultStorage()) {
   if (!storage) {
     return {
       sessions: [],
       activeSessionId: null,
       draftBrief: null,
+      nextSheetNumber: 1,
       warning: 'Browser local storage is unavailable. History will only persist for this tab.',
     };
   }
@@ -127,12 +136,19 @@ export function loadHistoryState(storage = getDefaultStorage()) {
       sessions: [],
       activeSessionId: null,
       draftBrief: null,
+      nextSheetNumber: 1,
       warning: 'Unable to read browser local storage. History will only persist for this tab.',
     };
   }
 
   if (!raw) {
-    return { sessions: [], activeSessionId: null, draftBrief: null, warning: null };
+    return {
+      sessions: [],
+      activeSessionId: null,
+      draftBrief: null,
+      nextSheetNumber: 1,
+      warning: null,
+    };
   }
 
   let parsed;
@@ -148,6 +164,7 @@ export function loadHistoryState(storage = getDefaultStorage()) {
       sessions: [],
       activeSessionId: null,
       draftBrief: null,
+      nextSheetNumber: 1,
       warning: 'Saved history data was corrupted and has been reset.',
     };
   }
@@ -167,6 +184,7 @@ export function loadHistoryState(storage = getDefaultStorage()) {
       sessions: [],
       activeSessionId: null,
       draftBrief: null,
+      nextSheetNumber: 1,
       warning: 'Saved history format was incompatible and has been reset.',
     };
   }
@@ -174,6 +192,15 @@ export function loadHistoryState(storage = getDefaultStorage()) {
   const validSessions = parsed.sessions
     .filter(isValidSessionRecord)
     .slice(0, MAX_SAVED_SESSIONS);
+
+  let maxAssigned = 0;
+  for (const s of validSessions) {
+    if (Number.isInteger(s.sheetNumber) && s.sheetNumber > maxAssigned) {
+      maxAssigned = s.sheetNumber;
+    }
+  }
+  const storedNext = Number.isInteger(parsed.nextSheetNumber) ? parsed.nextSheetNumber : 1;
+  const nextSheetNumber = Math.max(storedNext, maxAssigned + 1, validSessions.length + 1);
 
   const droppedCount = parsed.sessions.length - validSessions.length;
   const activeExists = validSessions.some((s) => s.id === parsed.activeSessionId);
@@ -185,6 +212,7 @@ export function loadHistoryState(storage = getDefaultStorage()) {
     sessions: validSessions,
     activeSessionId: activeExists ? parsed.activeSessionId : null,
     draftBrief,
+    nextSheetNumber,
     warning:
       droppedCount > 0
         ? `Skipped ${droppedCount} corrupted history ${droppedCount === 1 ? 'entry' : 'entries'}.`
@@ -193,7 +221,7 @@ export function loadHistoryState(storage = getDefaultStorage()) {
 }
 
 export function saveHistoryState(
-  { sessions = [], activeSessionId = null, draftBrief = null },
+  { sessions = [], activeSessionId = null, draftBrief = null, nextSheetNumber = null },
   storage = getDefaultStorage()
 ) {
   if (!storage) {
@@ -217,6 +245,9 @@ export function saveHistoryState(
       version: STORAGE_VERSION,
       activeSessionId: candidateActiveId,
       sessions: candidateSessions,
+      ...(Number.isInteger(nextSheetNumber) && nextSheetNumber > 0
+        ? { nextSheetNumber }
+        : {}),
       ...(validDraft ? { draftBrief: validDraft } : {}),
     });
 

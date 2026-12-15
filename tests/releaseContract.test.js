@@ -153,4 +153,23 @@ test('validateGeneratedContent validates structured AI output and normalizes has
     hashtags: ['#A', '#B', '#C'],
   });
   assert.equal(duplicateTitles.valid, false);
+
+  const withDetails = validateGeneratedContent({
+    titleSuggestions: ['Title A', 'Title B', 'Title C', 'Title D', 'Title E'],
+    titleDetails: [
+      { strategy: 'Search-focused', rationale: 'Targets genre search queries.' },
+      { strategy: 'Emotional', rationale: 'Highlights nocturnal mood.' },
+      { strategy: 'Curiosity-driven', rationale: 'Creates narrative intrigue.' },
+      { strategy: 'Artistic / Editorial', rationale: 'Frames craft and atmosphere.' },
+      { strategy: 'Genre / Audience-focused', rationale: 'Speaks directly to synthwave fans.' },
+    ],
+    recommendedTitle: 'Title A',
+    recommendationReason: 'Balanced search clarity.',
+    creativeDirectionSummary: 'Editorial late-night framing.',
+    description: 'Line 1\n\nLine 2',
+    hashtags: ['#Synthwave', '#NightDrive', '#ElectronicMusic'],
+  });
+  assert.equal(withDetails.valid, true);
+  assert.equal(withDetails.data.titleDetails.length, 5);
+  assert.equal(withDetails.data.titleDetails[0].strategy, 'Search-focused');
 });

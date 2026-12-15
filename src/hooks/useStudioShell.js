@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { validateReleaseBrief } from '../../shared/releaseContract.js';
+import {
+  TITLE_HARD_LIMIT,
+  validateReleaseBrief,
+} from '../../shared/releaseContract.js';
 import { generateReleaseContent } from '../services/releaseApi.js';
 import {
   clearFieldErrorOnEdit,
@@ -35,6 +38,37 @@ const SECTION_SUCCESS_MESSAGES = {
   hashtags: 'Hashtag collection regenerated.',
 };
 
+const SAMPLE_BRIEFS = {
+  music: {
+    releaseType: 'music',
+    title: 'Neon Harbor',
+    genre: 'Electronic / Synthwave',
+    customGenre: '',
+    mood: 'Nocturnal, driving, warm analog',
+    targetAudience: 'Late-night electronic and synthwave listeners',
+    creator: 'Sora Vale',
+    releaseContext: 'Lead single visualizer premiere',
+    language: 'English',
+    creativeDirection: 'Understated 1980s tape warmth without retro clichés.',
+    keywords: 'analog synth, midnight drive, synthwave, visualizer',
+    callToAction: 'Stream the full single across all platforms',
+  },
+  film: {
+    releaseType: 'film',
+    title: 'Glass Harbor',
+    genre: 'Narrative Short',
+    customGenre: '',
+    mood: 'Atmospheric, suspenseful, intimate',
+    targetAudience: 'Independent cinema and festival short-film viewers',
+    creator: 'Mira Solis',
+    releaseContext: 'Official festival teaser release',
+    language: 'English',
+    creativeDirection: '35mm coastal framing, quiet tension without spoilers.',
+    keywords: 'short film, indie drama, 35mm, festival trailer',
+    callToAction: 'Watch the teaser and subscribe for the full premiere',
+  },
+};
+
 function createSessionId() {
   if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID();
@@ -56,6 +90,7 @@ function getInitialWorkspaceState() {
   return {
     sessions: loaded.sessions,
     activeSessionId: activeSession ? activeSession.id : null,
+    nextSheetNumber: loaded.nextSheetNumber || 1,
     storageWarning: loaded.warning,
     initialBrief: activeSession
       ? toBriefFormState(activeSession.brief)
@@ -90,7 +125,10 @@ export function useStudioShell() {
   );
   const [error, setError] = useState(null);
   const [lastFailedTarget, setLastFailedTarget] = useState('all');
-  const [mobileTab, setMobileTab] = useState('brief');
+  const [isSampleBrief, setIsSampleBrief] = useState(false);
+  const [mobileTab, setMobileTab] = useState(() =>
+    bootState.initialResult ? 'results' : 'brief'
+  );
   const [isMobileHistoryOpen, setIsMobileHistoryOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -99,6 +137,7 @@ export function useStudioShell() {
   const toastTimerRef = useRef(null);
   const persistTimerRef = useRef(null);
   const pendingPersistRef = useRef(null);
+  const nextSheetNumberRef = useRef(bootState.nextSheetNumber);
 
   const sessionsRef = useRef(sessions);
   const activeSessionIdRef = useRef(activeSessionId);
@@ -145,6 +184,7 @@ export function useStudioShell() {
       sessions: nextSessions,
       activeSessionId: nextActiveId,
       draftBrief: nextDraftBrief,
+      nextSheetNumber: nextSheetNumberRef.current,
     });
     if (saveOutcome.warning) {
       setStorageWarning(saveOutcome.warning);
@@ -293,8 +333,11 @@ export function useStudioShell() {
         let nextActiveId;
 
         if (createNewSession || !currentActive) {
+          const assignedSheetNumber = nextSheetNumberRef.current;
+          nextSheetNumberRef.current += 1;
           const newSession = {
             id: createSessionId(),
+            sheetNumber: assignedSheetNumber,
             createdAt: nowIso,
             updatedAt: nowIso,
             brief: toBriefFormState(formSnapshot),
@@ -329,6 +372,7 @@ export function useStudioShell() {
 
         setSessions(nextSessions);
         setActiveSessionId(nextActiveId);
+        setIsSampleBrief(false);
         setGeneratedResult(merged.result);
         setSelectedTitleIndex(merged.selectedTitleIndex);
         setStatus('success');
@@ -377,6 +421,7 @@ export function useStudioShell() {
     (field, value) => {
       const nextBrief = updateBriefFormField(briefRef.current, field, value);
       setBrief(nextBrief);
+      setIsSampleBrief(false);
       setFieldErrors((prev) => clearFieldErrorOnEdit(prev, field));
 
       if (!activeSessionIdRef.current && !generatedResultRef.current) {
@@ -403,6 +448,7 @@ export function useStudioShell() {
       Object.keys(fieldErrors).length > 0;
 
     setBrief(INITIAL_BRIEF_FORM);
+    setIsSampleBrief(false);
     setFieldErrors({});
     setGeneratedResult(null);
     setSelectedTitleIndex(0);
@@ -418,6 +464,28 @@ export function useStudioShell() {
       showToast('Started a new release brief.', 'info');
     }
   }, [activeSessionId, error, fieldErrors, generatedResult, isDirty, persistHistory, showToast]);
+
+  const loadSampleBrief = useCallback(
+    (targetType = briefRef.current.releaseType) => {
+      if (submittingRef.current) {
+        return;
+      }
+      const key = targetType === 'film' ? 'film' : 'music';
+      const sample = { ...SAMPLE_BRIEFS[key] };
+      setBrief(sample);
+      setFieldErrors({});
+      setError(null);
+      setIsSampleBrief(true);
+      if (!activeSessionIdRef.current && !generatedResultRef.current) {
+        schedulePersistHistory(sessionsRef.current, null, sample);
+      }
+      showToast(
+        `Sample ${key === 'film' ? 'Film' : 'Music'} brief loaded — edit any field before generating.`,
+        'info'
+      );
+    },
+    [schedulePersistHistory, showToast]
+  );
 
   const submitBrief = useCallback(
     (section = 'all') => {
@@ -540,6 +608,7 @@ export function useStudioShell() {
 
       const restoredBrief = toBriefFormState(found.brief);
       setBrief(restoredBrief);
+      setIsSampleBrief(false);
       setFieldErrors({});
       setGeneratedResult(found.editedContent);
       setSelectedTitleIndex(found.selectedTitleIndex);
@@ -606,7 +675,14 @@ export function useStudioShell() {
       );
       if (!selectedTitle) {
         showToast(
-          'Enter a preferred title or select another option before exporting.',
+          'Enter an export title or select another option before exporting.',
+          'error'
+        );
+        return;
+      }
+      if (selectedTitle.length > TITLE_HARD_LIMIT) {
+        showToast(
+          `Export title exceeds YouTube's ${TITLE_HARD_LIMIT}-character limit (${selectedTitle.length}/${TITLE_HARD_LIMIT}). Shorten it before exporting.`,
           'error'
         );
         return;
@@ -672,6 +748,7 @@ export function useStudioShell() {
     selectedTitleIndex,
     error,
     isDirty,
+    isSampleBrief,
     isSubmitting,
     sessions,
     activeSessionId,
@@ -681,6 +758,7 @@ export function useStudioShell() {
     isMobileHistoryOpen,
     toast,
     updateField,
+    loadSampleBrief,
     resetBrief,
     submitBrief,
     regenerateSection,

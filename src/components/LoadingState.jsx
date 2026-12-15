@@ -32,15 +32,15 @@ export function LoadingState({ releaseTitle = '', onCancel = null }) {
       <div className="mt-8 flex flex-col gap-9">
         <div className="border-l-[3px] border-l-[var(--accent-primary)] pl-5">
           <Eyebrow tone="accent" className="mb-3">
-            RECOMMENDED TITLE
+            EXPORT TITLE
           </Eyebrow>
           <SkeletonBar className="h-9 w-3/4" />
           <SkeletonBar className="mt-3 h-4 w-11/12" />
         </div>
 
         <div className="border-t border-[var(--border-subtle)] pt-8">
-          <p className="studio-display mb-4 text-[22px] text-[var(--text-primary)]">
-            Five title ideas
+          <p className="studio-display mb-4 text-[26px] leading-[1.14] text-[var(--text-primary)]">
+            Five title strategies
           </p>
           <div className="flex flex-col divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
             <div className="py-3"><SkeletonBar className="h-6 w-11/12" /></div>
@@ -52,14 +52,14 @@ export function LoadingState({ releaseTitle = '', onCancel = null }) {
         </div>
 
         <div className="border-t border-[var(--border-subtle)] pt-8">
-          <p className="studio-display mb-3 text-[22px] text-[var(--text-primary)]">
+          <p className="studio-display mb-3 text-[26px] leading-[1.14] text-[var(--text-primary)]">
             YouTube description
           </p>
           <SkeletonBar className="h-[150px] w-full" />
         </div>
 
         <div className="border-t border-[var(--border-subtle)] pt-8">
-          <p className="studio-display mb-3 text-[22px] text-[var(--text-primary)]">
+          <p className="studio-display mb-3 text-[26px] leading-[1.14] text-[var(--text-primary)]">
             Hashtags
           </p>
           <div className="flex flex-wrap gap-2">

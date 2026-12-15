@@ -7,6 +7,7 @@ export function AppHeader({
   historyCount = 0,
   hasGeneratedResult = false,
   canExportSelectedTitle = false,
+  exportBlockedReason = '',
   onOpenHistory,
   onNewBrief,
   onExportPackage,
@@ -49,9 +50,8 @@ export function AppHeader({
 
   return (
     <header className="sticky top-0 z-30 h-[60px] shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-      <div className="mx-auto flex h-full w-full max-w-[1220px] items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-8">
+      <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-8">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          {/* Minimal archival vinyl/aperture geometric studio emblem */}
           <span
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-canvas)]"
             aria-hidden="true"
@@ -62,13 +62,13 @@ export function AppHeader({
           </span>
 
           <div className="flex min-w-0 items-baseline gap-2.5">
-            <span className="studio-display whitespace-nowrap text-[21px] font-medium leading-none tracking-[-0.02em] text-[var(--text-primary)] sm:text-[24px]">
+            <span className="studio-display whitespace-nowrap text-[23px] leading-none tracking-[-0.01em] text-[var(--text-primary)] sm:text-[26px]">
               StudioSpark
             </span>
-            <span className="hidden text-[var(--border-strong)] sm:inline" aria-hidden="true">
+            <span className="hidden text-[var(--border-strong)] lg:inline" aria-hidden="true">
               /
             </span>
-            <span className="hidden truncate text-[13px] font-medium text-[var(--text-secondary)] sm:inline">
+            <span className="hidden truncate text-[13px] font-medium text-[var(--text-secondary)] lg:inline">
               YouTube Release Studio
             </span>
           </div>
@@ -79,8 +79,8 @@ export function AppHeader({
             ref={historyTriggerRef}
             type="button"
             onClick={onOpenHistory}
-            aria-label={`Open generation history (${historyCount} saved)`}
-            className="inline-flex h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] sm:h-[36px] sm:gap-2 sm:px-3"
+            aria-label={`Open release archive (${historyCount} saved)`}
+            className="inline-flex h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] sm:h-[36px] sm:gap-2 sm:px-3"
           >
             <History className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
             <span className="hidden sm:inline">History</span>
@@ -97,25 +97,27 @@ export function AppHeader({
             icon={Plus}
             onClick={onNewBrief}
             aria-label="New Release"
-            className="h-[38px] px-2.5 text-[13px] sm:h-[36px] sm:px-3"
+            className="h-[40px] px-2.5 text-[13px] sm:h-[36px] sm:px-3"
           >
             <span className="sm:hidden">New</span>
             <span className="hidden sm:inline">New Release</span>
           </Button>
 
           {hasGeneratedResult ? (
-            <div ref={menuRef} className="relative hidden sm:block">
+            <div ref={menuRef} className="relative">
               <button
                 type="button"
                 aria-expanded={exportMenuOpen}
                 aria-haspopup="menu"
+                aria-label="Export options"
+                title="Export release package"
                 onClick={() => setExportMenuOpen((prev) => !prev)}
-                className="inline-flex h-[36px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-secondary)] hover:bg-[var(--bg-surface)]"
+                className="inline-flex h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-secondary)] hover:bg-[var(--bg-surface)] sm:h-[36px] sm:px-3"
               >
                 <Download className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span>Export</span>
+                <span className="hidden sm:inline">Export</span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform duration-150 ${
+                  className={`hidden h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform duration-150 sm:inline ${
                     exportMenuOpen ? 'rotate-180' : ''
                   }`}
                   aria-hidden="true"
@@ -126,8 +128,13 @@ export function AppHeader({
                 <div
                   role="menu"
                   aria-label="Export options"
-                  className="studio-popover-enter absolute right-0 top-[calc(100%+6px)] z-40 w-[220px] rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 shadow-[var(--shadow-popover)]"
+                  className="studio-popover-enter absolute right-0 top-[calc(100%+6px)] z-40 w-[236px] rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 shadow-[var(--shadow-popover)]"
                 >
+                  {!canExportSelectedTitle && exportBlockedReason ? (
+                    <p className="border-b border-[var(--border-subtle)] px-2.5 py-2 text-[12px] leading-4 text-[var(--status-warning)]">
+                      {exportBlockedReason}
+                    </p>
+                  ) : null}
                   <button
                     type="button"
                     role="menuitem"
@@ -136,7 +143,7 @@ export function AppHeader({
                       setExportMenuOpen(false);
                       onExportPackage?.('md');
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-secondary)] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-secondary)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[36px]"
                   >
                     <Download className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
                     <span>Export Markdown (.md)</span>
@@ -149,7 +156,7 @@ export function AppHeader({
                       setExportMenuOpen(false);
                       onExportPackage?.('txt');
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-secondary)] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-secondary)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[36px]"
                   >
                     <Download className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
                     <span>Export Plain Text (.txt)</span>
@@ -163,7 +170,7 @@ export function AppHeader({
                       setExportMenuOpen(false);
                       onCopyAll?.();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-light)] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-light)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[36px]"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Copy All Content</span>

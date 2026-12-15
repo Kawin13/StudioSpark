@@ -5,8 +5,11 @@ import { LoadingState } from './LoadingState.jsx';
 
 export function ResultWorkspace({
   status = 'idle',
+  sheetNumber = null,
   releaseTitle = '',
   releaseType = 'music',
+  creator = '',
+  genre = '',
   generatedResult = null,
   selectedTitleIndex = 0,
   regeneratingTarget = null,
@@ -44,8 +47,11 @@ export function ResultWorkspace({
     return (
       <GeneratedResultsView
         result={generatedResult}
+        sheetNumber={sheetNumber}
         releaseTitle={releaseTitle}
         releaseType={releaseType}
+        creator={creator}
+        genre={genre}
         selectedTitleIndex={selectedTitleIndex}
         regeneratingTarget={regeneratingTarget}
         error={error}

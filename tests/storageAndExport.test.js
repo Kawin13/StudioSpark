@@ -8,6 +8,7 @@ import {
   formatReleasePlainText,
 } from '../src/utils/exportPackage.js';
 import {
+  formatSheetNumber,
   isValidSessionRecord,
   loadHistoryState,
   saveHistoryState,
@@ -238,4 +239,35 @@ test('export formatters do not silently substitute recommendedTitle when selecte
     selectedTitleIndex: 1,
   });
   assert.equal(txt.includes('SELECTED TITLE\nT1'), false);
+});
+
+
+test('formatSheetNumber and monotonic nextSheetNumber persist across session deletion', () => {
+  assert.equal(formatSheetNumber(1), 'Release Sheet No. 001');
+  assert.equal(formatSheetNumber(12), 'Release Sheet No. 012');
+
+  const storage = createMemoryStorage();
+  saveHistoryState(
+    {
+      sessions: [{ ...VALID_SESSION, sheetNumber: 2 }],
+      activeSessionId: VALID_SESSION.id,
+      draftBrief: null,
+      nextSheetNumber: 3,
+    },
+    storage
+  );
+
+  saveHistoryState(
+    {
+      sessions: [],
+      activeSessionId: null,
+      draftBrief: null,
+      nextSheetNumber: 3,
+    },
+    storage
+  );
+
+  const reloaded = loadHistoryState(storage);
+  assert.equal(reloaded.sessions.length, 0);
+  assert.equal(reloaded.nextSheetNumber, 3);
 });

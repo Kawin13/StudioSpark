@@ -1,7 +1,7 @@
 export function DisplayHeading({ as: Tag = 'h1', children, className = '', ...props }) {
   return (
     <Tag
-      className={`studio-display font-normal text-[32px] leading-[1.12] tracking-[-0.018em] text-[var(--text-primary)] sm:text-[40px] lg:text-[42px] ${className}`}
+      className={`studio-display font-normal text-[36px] leading-[1.06] tracking-[-0.01em] text-[var(--text-primary)] sm:text-[46px] lg:text-[50px] ${className}`}
       {...props}
     >
       {children}
@@ -12,7 +12,7 @@ export function DisplayHeading({ as: Tag = 'h1', children, className = '', ...pr
 export function SectionHeading({ as: Tag = 'h2', children, className = '', ...props }) {
   return (
     <Tag
-      className={`studio-display font-medium text-[21px] leading-[1.24] tracking-[-0.012em] text-[var(--text-primary)] sm:text-[23px] ${className}`}
+      className={`studio-display font-normal text-[25px] leading-[1.14] tracking-[-0.005em] text-[var(--text-primary)] sm:text-[28px] ${className}`}
       {...props}
     >
       {children}
@@ -20,7 +20,7 @@ export function SectionHeading({ as: Tag = 'h2', children, className = '', ...pr
   );
 }
 
-export function Eyebrow({ children, tone = 'secondary', className = '' }) {
+export function Eyebrow({ children, tone = 'secondary', className = '', ...props }) {
   const toneClass =
     tone === 'accent'
       ? 'text-[var(--accent-primary)]'
@@ -32,7 +32,8 @@ export function Eyebrow({ children, tone = 'secondary', className = '' }) {
 
   return (
     <span
-      className={`studio-mono block text-[11px] font-medium uppercase leading-4 tracking-[0.08em] ${toneClass} ${className}`}
+      className={`studio-mono block text-[11px] font-medium uppercase leading-4 tracking-[0.09em] ${toneClass} ${className}`}
+      {...props}
     >
       {children}
     </span>
@@ -48,7 +49,7 @@ export function BodyText({ as: Tag = 'p', tone = 'secondary', children, classNam
         : 'text-[var(--text-secondary)]';
 
   return (
-    <Tag className={`text-[15px] leading-[1.65] ${toneClass} ${className}`}>
+    <Tag className={`text-[15px] leading-[1.68] ${toneClass} ${className}`}>
       {children}
     </Tag>
   );
