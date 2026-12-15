@@ -1,0 +1,707 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { validateReleaseBrief } from '../../shared/releaseContract.js';
+import { generateReleaseContent } from '../services/releaseApi.js';
+import {
+  clearFieldErrorOnEdit,
+  INITIAL_BRIEF_FORM,
+  isBriefFormDirty,
+  toBriefFormState,
+  updateBriefFormField,
+} from '../utils/briefWorkflow.js';
+import {
+  buildSafeFilename,
+  downloadTextFile,
+  formatReleaseMarkdown,
+  formatReleasePlainText,
+} from '../utils/exportPackage.js';
+import {
+  addHashtagToResult,
+  getSelectedTitle,
+  mergeRegeneratedSection,
+  removeHashtagFromResult,
+  updateDescriptionText,
+  updateTitleOption,
+} from '../utils/resultWorkspace.js';
+import {
+  loadHistoryState,
+  MAX_SAVED_SESSIONS,
+  saveHistoryState,
+} from '../utils/storage.js';
+
+const SECTION_SUCCESS_MESSAGES = {
+  all: 'YouTube content package generated and saved.',
+  titles: 'Fresh YouTube title options generated.',
+  description: 'YouTube description regenerated.',
+  hashtags: 'Hashtag collection regenerated.',
+};
+
+function createSessionId() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `ss_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function getInitialWorkspaceState() {
+  const loaded = loadHistoryState();
+  const activeSession = loaded.activeSessionId
+    ? loaded.sessions.find((item) => item.id === loaded.activeSessionId) || null
+    : null;
+
+  const restoredDraft =
+    !activeSession && loaded.draftBrief
+      ? toBriefFormState(loaded.draftBrief)
+      : null;
+
+  return {
+    sessions: loaded.sessions,
+    activeSessionId: activeSession ? activeSession.id : null,
+    storageWarning: loaded.warning,
+    initialBrief: activeSession
+      ? toBriefFormState(activeSession.brief)
+      : restoredDraft && isBriefFormDirty(restoredDraft)
+        ? restoredDraft
+        : INITIAL_BRIEF_FORM,
+    initialResult: activeSession ? activeSession.editedContent : null,
+    initialSelectedIndex: activeSession ? activeSession.selectedTitleIndex : 0,
+    initialStatus: activeSession ? 'success' : 'idle',
+  };
+}
+
+export function useStudioShell() {
+  const [bootState] = useState(getInitialWorkspaceState);
+
+  const [sessions, setSessions] = useState(bootState.sessions);
+  const [activeSessionId, setActiveSessionId] = useState(bootState.activeSessionId);
+  const [storageWarning, setStorageWarning] = useState(bootState.storageWarning);
+
+  const [brief, setBrief] = useState(bootState.initialBrief);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [status, setStatus] = useState(bootState.initialStatus);
+  const [regeneratingTarget, setRegeneratingTarget] = useState(null);
+  const [generatedResult, setGeneratedResult] = useState(bootState.initialResult);
+  const [selectedTitleIndex, setSelectedTitleIndex] = useState(
+    bootState.initialSelectedIndex
+  );
+  const [lastValidatedBrief, setLastValidatedBrief] = useState(() =>
+    bootState.activeSessionId
+      ? validateReleaseBrief(bootState.initialBrief).brief
+      : null
+  );
+  const [error, setError] = useState(null);
+  const [lastFailedTarget, setLastFailedTarget] = useState('all');
+  const [mobileTab, setMobileTab] = useState('brief');
+  const [isMobileHistoryOpen, setIsMobileHistoryOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const submittingRef = useRef(false);
+  const abortControllerRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const persistTimerRef = useRef(null);
+  const pendingPersistRef = useRef(null);
+
+  const sessionsRef = useRef(sessions);
+  const activeSessionIdRef = useRef(activeSessionId);
+  const briefRef = useRef(brief);
+  const generatedResultRef = useRef(generatedResult);
+  const selectedTitleIndexRef = useRef(selectedTitleIndex);
+
+  sessionsRef.current = sessions;
+  activeSessionIdRef.current = activeSessionId;
+  briefRef.current = brief;
+  generatedResultRef.current = generatedResult;
+  selectedTitleIndexRef.current = selectedTitleIndex;
+
+  const isDirty = useMemo(() => isBriefFormDirty(brief), [brief]);
+  const isSubmitting = status === 'loading' || regeneratingTarget !== null;
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((message, tone = 'info') => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ id: Date.now(), message, tone });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3400);
+  }, []);
+
+  const persistHistory = useCallback((nextSessions, nextActiveId, nextDraftBrief = null) => {
+    if (persistTimerRef.current) {
+      window.clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    pendingPersistRef.current = null;
+
+    const saveOutcome = saveHistoryState({
+      sessions: nextSessions,
+      activeSessionId: nextActiveId,
+      draftBrief: nextDraftBrief,
+    });
+    if (saveOutcome.warning) {
+      setStorageWarning(saveOutcome.warning);
+    }
+    return saveOutcome;
+  }, []);
+
+  const schedulePersistHistory = useCallback(
+    (nextSessions, nextActiveId, nextDraftBrief = null) => {
+      pendingPersistRef.current = {
+        sessions: nextSessions,
+        activeSessionId: nextActiveId,
+        draftBrief: nextDraftBrief,
+      };
+      if (persistTimerRef.current) {
+        window.clearTimeout(persistTimerRef.current);
+      }
+      persistTimerRef.current = window.setTimeout(() => {
+        const pending = pendingPersistRef.current;
+        persistTimerRef.current = null;
+        pendingPersistRef.current = null;
+        if (pending) {
+          persistHistory(pending.sessions, pending.activeSessionId, pending.draftBrief);
+        }
+      }, 250);
+    },
+    [persistHistory]
+  );
+
+  useEffect(() => {
+    const flushPending = () => {
+      const pending = pendingPersistRef.current;
+      if (pending) {
+        persistHistory(pending.sessions, pending.activeSessionId, pending.draftBrief);
+      }
+    };
+
+    window.addEventListener('pagehide', flushPending);
+    window.addEventListener('beforeunload', flushPending);
+
+    return () => {
+      window.removeEventListener('pagehide', flushPending);
+      window.removeEventListener('beforeunload', flushPending);
+      flushPending();
+      abortControllerRef.current?.abort();
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, [persistHistory]);
+
+  const syncActiveSessionEdits = useCallback(
+    (nextEditedContent, nextSelectedIndex, { debounce = false } = {}) => {
+      const currentActiveId = activeSessionIdRef.current;
+      if (!currentActiveId || !nextEditedContent) {
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextSessions = sessionsRef.current.map((session) =>
+        session.id === currentActiveId
+          ? {
+              ...session,
+              updatedAt: nowIso,
+              editedContent: nextEditedContent,
+              selectedTitleIndex: nextSelectedIndex,
+            }
+          : session
+      );
+
+      setSessions(nextSessions);
+      if (debounce) {
+        schedulePersistHistory(nextSessions, currentActiveId);
+      } else {
+        persistHistory(nextSessions, currentActiveId);
+      }
+    },
+    [persistHistory, schedulePersistHistory]
+  );
+
+  const runGeneration = useCallback(
+    async (validatedBrief, formSnapshot, section = 'all') => {
+      if (submittingRef.current) {
+        return { started: false, duplicateBlocked: true };
+      }
+
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      submittingRef.current = true;
+
+      const existing = generatedResultRef.current;
+      const currentActive = activeSessionIdRef.current
+        ? sessionsRef.current.find((s) => s.id === activeSessionIdRef.current) || null
+        : null;
+
+      const briefMatchesActive =
+        currentActive &&
+        JSON.stringify(validateReleaseBrief(currentActive.brief).brief) ===
+          JSON.stringify(validatedBrief);
+
+      const createNewSession = section === 'all' && (!currentActive || !briefMatchesActive);
+
+      setLastValidatedBrief(validatedBrief);
+      setError(null);
+      setRegeneratingTarget(section);
+      if (!existing || createNewSession) {
+        setStatus('loading');
+        if (createNewSession) {
+          setGeneratedResult(null);
+          setActiveSessionId(null);
+        }
+      }
+      setMobileTab('results');
+
+      const hints =
+        existing && !createNewSession && section !== 'all'
+          ? {
+              preferredTitle:
+                existing.titleSuggestions?.[selectedTitleIndexRef.current] ||
+                existing.recommendedTitle,
+              ...(section === 'titles' ? { avoidTitles: existing.titleSuggestions } : {}),
+            }
+          : null;
+
+      try {
+        const response = await generateReleaseContent(validatedBrief, {
+          section,
+          hints,
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) {
+          return { started: true, aborted: true };
+        }
+
+        const merged = mergeRegeneratedSection(
+          createNewSession ? null : generatedResultRef.current,
+          section,
+          response.data,
+          selectedTitleIndexRef.current
+        );
+
+        const nowIso = new Date().toISOString();
+        let nextSessions;
+        let nextActiveId;
+
+        if (createNewSession || !currentActive) {
+          const newSession = {
+            id: createSessionId(),
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            brief: toBriefFormState(formSnapshot),
+            generatedContent: merged.result,
+            editedContent: merged.result,
+            selectedTitleIndex: merged.selectedTitleIndex,
+          };
+          nextSessions = [newSession, ...sessionsRef.current].slice(0, MAX_SAVED_SESSIONS);
+          nextActiveId = newSession.id;
+        } else {
+          const nextGeneratedContent = mergeRegeneratedSection(
+            currentActive.generatedContent,
+            section,
+            response.data,
+            currentActive.selectedTitleIndex
+          ).result;
+
+          nextSessions = sessionsRef.current.map((session) =>
+            session.id === currentActive.id
+              ? {
+                  ...session,
+                  updatedAt: nowIso,
+                  brief: toBriefFormState(formSnapshot),
+                  generatedContent: nextGeneratedContent,
+                  editedContent: merged.result,
+                  selectedTitleIndex: merged.selectedTitleIndex,
+                }
+              : session
+          );
+          nextActiveId = currentActive.id;
+        }
+
+        setSessions(nextSessions);
+        setActiveSessionId(nextActiveId);
+        setGeneratedResult(merged.result);
+        setSelectedTitleIndex(merged.selectedTitleIndex);
+        setStatus('success');
+        setError(null);
+        persistHistory(nextSessions, nextActiveId);
+        showToast(SECTION_SUCCESS_MESSAGES[section] || SECTION_SUCCESS_MESSAGES.all, 'success');
+
+        return { started: true, data: merged.result };
+      } catch (err) {
+        if (err?.name === 'AbortError' || controller.signal.aborted) {
+          setStatus(generatedResultRef.current ? 'success' : 'idle');
+          showToast('Generation cancelled.', 'info');
+          return { started: true, aborted: true };
+        }
+
+        if (err?.fieldErrors) {
+          setFieldErrors(err.fieldErrors);
+        }
+
+        const nextError = {
+          code: err?.code || 'AI_UPSTREAM_ERROR',
+          title: err?.title || 'Generation Failed',
+          message:
+            err?.message ||
+            'Unable to generate YouTube content. Your existing content is preserved—please try again.',
+          retryable: Boolean(err?.retryable ?? true),
+        };
+
+        setLastFailedTarget(section);
+        setError(nextError);
+        setStatus(generatedResultRef.current ? 'success' : 'error');
+        showToast(nextError.message, 'error');
+        return { started: true, error: nextError };
+      } finally {
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
+        submittingRef.current = false;
+        setRegeneratingTarget(null);
+      }
+    },
+    [persistHistory, showToast]
+  );
+
+  const updateField = useCallback(
+    (field, value) => {
+      const nextBrief = updateBriefFormField(briefRef.current, field, value);
+      setBrief(nextBrief);
+      setFieldErrors((prev) => clearFieldErrorOnEdit(prev, field));
+
+      if (!activeSessionIdRef.current && !generatedResultRef.current) {
+        const draftToSave = isBriefFormDirty(nextBrief) ? nextBrief : null;
+        schedulePersistHistory(sessionsRef.current, null, draftToSave);
+      }
+    },
+    [schedulePersistHistory]
+  );
+
+  const cancelGeneration = useCallback(() => {
+    abortControllerRef.current?.abort();
+  }, []);
+
+  const resetBrief = useCallback(() => {
+    abortControllerRef.current?.abort();
+    submittingRef.current = false;
+
+    const hadContent =
+      isDirty ||
+      generatedResult !== null ||
+      activeSessionId !== null ||
+      error !== null ||
+      Object.keys(fieldErrors).length > 0;
+
+    setBrief(INITIAL_BRIEF_FORM);
+    setFieldErrors({});
+    setGeneratedResult(null);
+    setSelectedTitleIndex(0);
+    setActiveSessionId(null);
+    setLastValidatedBrief(null);
+    setError(null);
+    setRegeneratingTarget(null);
+    setStatus('idle');
+    setMobileTab('brief');
+    persistHistory(sessionsRef.current, null);
+
+    if (hadContent) {
+      showToast('Started a new release brief.', 'info');
+    }
+  }, [activeSessionId, error, fieldErrors, generatedResult, isDirty, persistHistory, showToast]);
+
+  const submitBrief = useCallback(
+    (section = 'all') => {
+      if (submittingRef.current) {
+        return { valid: false, duplicateBlocked: true };
+      }
+
+      const validation = validateReleaseBrief(brief);
+      if (!validation.valid) {
+        setFieldErrors(validation.fieldErrors);
+        showToast('Please fix the highlighted fields before generating.', 'error');
+        return { valid: false, fieldErrors: validation.fieldErrors };
+      }
+
+      setFieldErrors({});
+      void runGeneration(validation.brief, brief, section);
+      return { valid: true, brief: validation.brief };
+    },
+    [brief, runGeneration, showToast]
+  );
+
+  const regenerateSection = useCallback(
+    (section) => {
+      if (submittingRef.current) {
+        return;
+      }
+      const validation = validateReleaseBrief(brief);
+      if (validation.valid) {
+        setFieldErrors({});
+        void runGeneration(validation.brief, brief, section);
+        return;
+      }
+      if (lastValidatedBrief) {
+        void runGeneration(lastValidatedBrief, brief, section);
+        return;
+      }
+      setFieldErrors(validation.fieldErrors);
+      showToast('Please fix the highlighted fields before regenerating.', 'error');
+    },
+    [brief, lastValidatedBrief, runGeneration, showToast]
+  );
+
+  const retryGeneration = useCallback(() => {
+    regenerateSection(lastFailedTarget || 'all');
+  }, [lastFailedTarget, regenerateSection]);
+
+  const dismissError = useCallback(() => {
+    setError(null);
+  }, []);
+
+  const selectPreferredTitle = useCallback(
+    (index) => {
+      setSelectedTitleIndex(index);
+      syncActiveSessionEdits(generatedResultRef.current, index);
+    },
+    [syncActiveSessionEdits]
+  );
+
+  const editTitle = useCallback(
+    (index, value) => {
+      const next = updateTitleOption(generatedResultRef.current, index, value);
+      setGeneratedResult(next);
+      syncActiveSessionEdits(next, selectedTitleIndexRef.current, { debounce: true });
+    },
+    [syncActiveSessionEdits]
+  );
+
+  const editDescription = useCallback(
+    (value) => {
+      const next = updateDescriptionText(generatedResultRef.current, value);
+      setGeneratedResult(next);
+      syncActiveSessionEdits(next, selectedTitleIndexRef.current, { debounce: true });
+    },
+    [syncActiveSessionEdits]
+  );
+
+  const addHashtag = useCallback(
+    (rawTag) => {
+      const current = generatedResultRef.current;
+      if (!current) {
+        return { added: false };
+      }
+      const outcome = addHashtagToResult(current, rawTag);
+      if (!outcome.added) {
+        if (outcome.reason === 'duplicate') {
+          showToast(`${outcome.tag} is already in your hashtags.`, 'info');
+        } else if (outcome.reason === 'limit_reached') {
+          showToast('Maximum of 15 hashtags reached.', 'warning');
+        }
+        return outcome;
+      }
+      setGeneratedResult(outcome.result);
+      syncActiveSessionEdits(outcome.result, selectedTitleIndexRef.current);
+      showToast(`Added ${outcome.tag}`, 'success');
+      return outcome;
+    },
+    [showToast, syncActiveSessionEdits]
+  );
+
+  const removeHashtag = useCallback(
+    (tagToRemove) => {
+      const next = removeHashtagFromResult(generatedResultRef.current, tagToRemove);
+      setGeneratedResult(next);
+      syncActiveSessionEdits(next, selectedTitleIndexRef.current);
+    },
+    [syncActiveSessionEdits]
+  );
+
+  const openSession = useCallback(
+    (sessionId) => {
+      if (submittingRef.current) {
+        showToast('Wait for active generation to finish or cancel first.', 'info');
+        return;
+      }
+
+      const found = sessionsRef.current.find((item) => item.id === sessionId);
+      if (!found) {
+        return;
+      }
+
+      const restoredBrief = toBriefFormState(found.brief);
+      setBrief(restoredBrief);
+      setFieldErrors({});
+      setGeneratedResult(found.editedContent);
+      setSelectedTitleIndex(found.selectedTitleIndex);
+      setActiveSessionId(found.id);
+      setLastValidatedBrief(validateReleaseBrief(restoredBrief).brief);
+      setError(null);
+      setStatus('success');
+      setMobileTab('results');
+      setIsMobileHistoryOpen(false);
+      persistHistory(sessionsRef.current, found.id);
+    },
+    [persistHistory, showToast]
+  );
+
+  const deleteSession = useCallback(
+    (sessionId) => {
+      const nextSessions = sessionsRef.current.filter((item) => item.id !== sessionId);
+      const deletingActive = activeSessionIdRef.current === sessionId;
+      const nextActiveId = deletingActive ? null : activeSessionIdRef.current;
+
+      setSessions(nextSessions);
+      if (deletingActive) {
+        setActiveSessionId(null);
+        setGeneratedResult(null);
+        setSelectedTitleIndex(0);
+        setLastValidatedBrief(null);
+        setError(null);
+        setStatus('idle');
+      }
+
+      const preservedDraft =
+        !nextActiveId && !generatedResultRef.current && isBriefFormDirty(briefRef.current)
+          ? briefRef.current
+          : null;
+
+      persistHistory(nextSessions, nextActiveId, preservedDraft);
+      showToast('Saved release deleted.', 'info');
+    },
+    [persistHistory, showToast]
+  );
+
+  const clearAllSessions = useCallback(() => {
+    setSessions([]);
+    setActiveSessionId(null);
+    setGeneratedResult(null);
+    setSelectedTitleIndex(0);
+    setLastValidatedBrief(null);
+    setError(null);
+    setStatus('idle');
+    persistHistory([], null);
+    showToast('Generation history cleared.', 'info');
+  }, [persistHistory, showToast]);
+
+  const exportPackage = useCallback(
+    (format = 'md') => {
+      const currentResult = generatedResultRef.current;
+      if (!currentResult) {
+        return;
+      }
+
+      const selectedTitle = getSelectedTitle(
+        currentResult,
+        selectedTitleIndexRef.current
+      );
+      if (!selectedTitle) {
+        showToast(
+          'Enter a preferred title or select another option before exporting.',
+          'error'
+        );
+        return;
+      }
+
+      const activeSession = activeSessionIdRef.current
+        ? sessionsRef.current.find((s) => s.id === activeSessionIdRef.current)
+        : null;
+      const timestamp = activeSession?.updatedAt || new Date().toISOString();
+      const filename = buildSafeFilename(briefRef.current.title, format);
+
+      const content =
+        format === 'txt'
+          ? formatReleasePlainText({
+              brief: briefRef.current,
+              result: currentResult,
+              selectedTitleIndex: selectedTitleIndexRef.current,
+              timestamp,
+            })
+          : formatReleaseMarkdown({
+              brief: briefRef.current,
+              result: currentResult,
+              selectedTitleIndex: selectedTitleIndexRef.current,
+              timestamp,
+            });
+
+      downloadTextFile({
+        filename,
+        content,
+        mimeType:
+          format === 'txt'
+            ? 'text/plain;charset=utf-8'
+            : 'text/markdown;charset=utf-8',
+      });
+      showToast(`Exported ${filename}`, 'success');
+    },
+    [showToast]
+  );
+
+  const notifyCopied = useCallback(
+    (label) => {
+      showToast(`${label} copied to clipboard.`, 'success');
+    },
+    [showToast]
+  );
+
+  const notifyCopyError = useCallback(
+    (message) => {
+      showToast(
+        message || 'Clipboard unavailable — copy manually with Ctrl+C.',
+        'error'
+      );
+    },
+    [showToast]
+  );
+
+  return {
+    brief,
+    fieldErrors,
+    status,
+    regeneratingTarget,
+    generatedResult,
+    selectedTitleIndex,
+    error,
+    isDirty,
+    isSubmitting,
+    sessions,
+    activeSessionId,
+    historyCount: sessions.length,
+    storageWarning,
+    mobileTab,
+    isMobileHistoryOpen,
+    toast,
+    updateField,
+    resetBrief,
+    submitBrief,
+    regenerateSection,
+    retryGeneration,
+    cancelGeneration,
+    dismissError,
+    dismissStorageWarning: useCallback(() => setStorageWarning(null), []),
+    selectPreferredTitle,
+    editTitle,
+    editDescription,
+    addHashtag,
+    removeHashtag,
+    openSession,
+    deleteSession,
+    clearAllSessions,
+    exportPackage,
+    notifyCopied,
+    notifyCopyError,
+    setMobileTab,
+    openMobileHistory: useCallback(() => setIsMobileHistoryOpen(true), []),
+    closeMobileHistory: useCallback(() => setIsMobileHistoryOpen(false), []),
+    dismissToast,
+  };
+}
