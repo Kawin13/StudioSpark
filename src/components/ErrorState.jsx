@@ -1,7 +1,7 @@
 import { AlertCircle, RotateCw, X } from 'lucide-react';
 import { Button } from './ui/Button.jsx';
 import { IconButton } from './ui/IconButton.jsx';
-import { BodyText } from './ui/Typography.jsx';
+import { BodyText, Eyebrow } from './ui/Typography.jsx';
 
 export function ErrorState({
   title = 'Generation Failed',
@@ -13,7 +13,7 @@ export function ErrorState({
   return (
     <section
       role="alert"
-      className="rounded-[12px] border border-[var(--status-error-border)] bg-[var(--status-error-tint)] p-5 sm:p-6"
+      className="studio-stage-enter rounded-[4px] border border-[var(--status-error-border)] bg-[var(--status-error-tint)] p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -22,13 +22,11 @@ export function ErrorState({
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--status-error)]">
-              Request Error
-            </p>
-            <h2 className="mt-0.5 text-[17px] font-semibold text-[var(--text-primary)]">
+            <Eyebrow tone="error">Request Error</Eyebrow>
+            <h2 className="mt-1 text-[16px] font-semibold text-[var(--text-primary)]">
               {title}
             </h2>
-            <BodyText tone="primary" className="mt-1.5">
+            <BodyText tone="primary" className="mt-1 text-[14px]">
               {message}
             </BodyText>
           </div>

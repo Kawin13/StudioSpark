@@ -39,7 +39,7 @@ export function ToastNotice({ toast, onDismiss }) {
       className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end sm:inset-x-auto sm:right-6 sm:bottom-6"
     >
       <div
-        className={`pointer-events-auto flex w-full max-w-[380px] items-center justify-between gap-3 rounded-[10px] border px-4 py-3 shadow-[var(--shadow-toast)] ${config.container}`}
+        className={`studio-toast-enter pointer-events-auto flex w-full max-w-[380px] items-center justify-between gap-3 rounded-[4px] border px-4 py-3 shadow-[var(--shadow-popover)] ${config.container}`}
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <Icon className={`h-4 w-4 shrink-0 ${config.iconClass}`} aria-hidden="true" />
@@ -51,7 +51,7 @@ export function ToastNotice({ toast, onDismiss }) {
           icon={X}
           label="Dismiss notification"
           onClick={onDismiss}
-          className="h-[32px] w-[32px] sm:h-[30px] sm:w-[30px]"
+          className="h-[32px] w-[32px] sm:h-[28px] sm:w-[28px]"
         />
       </div>
     </div>

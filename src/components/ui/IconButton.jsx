@@ -18,7 +18,7 @@ export function IconButton({
       type={type}
       aria-label={label}
       title={label}
-      className={`inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[8px] transition-colors duration-150 sm:h-[34px] sm:w-[34px] ${
+      className={`inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[4px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 sm:h-[32px] sm:w-[32px] ${
         VARIANT_STYLES[variant] || VARIANT_STYLES.ghost
       } ${className}`}
       {...props}

@@ -16,7 +16,7 @@ export function SkeletonBar({ className = '' }) {
   return (
     <div
       aria-hidden="true"
-      className={`studio-skeleton rounded-[6px] bg-[var(--bg-secondary)] ${className}`}
+      className={`studio-skeleton rounded-[4px] bg-[var(--bg-secondary)] ${className}`}
     />
   );
 }

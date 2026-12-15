@@ -1,7 +1,8 @@
-export function DisplayHeading({ as: Tag = 'h1', children, className = '' }) {
+export function DisplayHeading({ as: Tag = 'h1', children, className = '', ...props }) {
   return (
     <Tag
-      className={`studio-display text-[28px] leading-[1.12] tracking-[-0.02em] text-[var(--text-primary)] sm:text-[34px] lg:text-[36px] ${className}`}
+      className={`studio-display font-normal text-[32px] leading-[1.12] tracking-[-0.018em] text-[var(--text-primary)] sm:text-[40px] lg:text-[42px] ${className}`}
+      {...props}
     >
       {children}
     </Tag>
@@ -11,7 +12,7 @@ export function DisplayHeading({ as: Tag = 'h1', children, className = '' }) {
 export function SectionHeading({ as: Tag = 'h2', children, className = '', ...props }) {
   return (
     <Tag
-      className={`text-[18px] font-semibold leading-[26px] tracking-[-0.015em] text-[var(--text-primary)] sm:text-[20px] sm:leading-[28px] ${className}`}
+      className={`studio-display font-medium text-[21px] leading-[1.24] tracking-[-0.012em] text-[var(--text-primary)] sm:text-[23px] ${className}`}
       {...props}
     >
       {children}
@@ -25,11 +26,13 @@ export function Eyebrow({ children, tone = 'secondary', className = '' }) {
       ? 'text-[var(--accent-primary)]'
       : tone === 'error'
         ? 'text-[var(--status-error)]'
-        : 'text-[var(--text-secondary)]';
+        : tone === 'muted'
+          ? 'text-[var(--text-muted)]'
+          : 'text-[var(--text-secondary)]';
 
   return (
     <span
-      className={`block text-[12px] font-medium leading-4 tracking-[0.01em] ${toneClass} ${className}`}
+      className={`studio-mono block text-[11px] font-medium uppercase leading-4 tracking-[0.08em] ${toneClass} ${className}`}
     >
       {children}
     </span>
@@ -45,7 +48,7 @@ export function BodyText({ as: Tag = 'p', tone = 'secondary', children, classNam
         : 'text-[var(--text-secondary)]';
 
   return (
-    <Tag className={`text-[14px] leading-[22px] ${toneClass} ${className}`}>
+    <Tag className={`text-[15px] leading-[1.65] ${toneClass} ${className}`}>
       {children}
     </Tag>
   );
@@ -57,11 +60,13 @@ export function MonoMeta({ children, tone = 'secondary', className = '', ...prop
       ? 'text-[var(--accent-primary)]'
       : tone === 'muted'
         ? 'text-[var(--text-muted)]'
-        : 'text-[var(--text-secondary)]';
+        : tone === 'primary'
+          ? 'text-[var(--text-primary)]'
+          : 'text-[var(--text-secondary)]';
 
   return (
     <span
-      className={`studio-num text-[12px] leading-4 ${toneClass} ${className}`}
+      className={`studio-mono text-[11px] leading-4 sm:text-[12px] ${toneClass} ${className}`}
       {...props}
     >
       {children}

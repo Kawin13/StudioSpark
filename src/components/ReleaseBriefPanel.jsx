@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ChevronDown,
-  ChevronUp,
   Clapperboard,
   Music2,
   RotateCcw,
@@ -21,11 +21,11 @@ import { Badge } from './ui/Badge.jsx';
 import { Button } from './ui/Button.jsx';
 import { InputField, SelectField, TextareaField } from './ui/InputField.jsx';
 import { SegmentedControl } from './ui/SegmentedControl.jsx';
-import { BodyText, DisplayHeading } from './ui/Typography.jsx';
+import { Eyebrow } from './ui/Typography.jsx';
 
 const RELEASE_TYPE_OPTIONS = [
-  { value: 'music', label: 'Music', icon: Music2 },
-  { value: 'film', label: 'Film', icon: Clapperboard },
+  { value: 'music', label: 'Music', hint: 'Single, EP, Album', icon: Music2 },
+  { value: 'film', label: 'Film', hint: 'Short, Trailer, Feature', icon: Clapperboard },
 ];
 
 export function ReleaseBriefPanel({
@@ -37,6 +37,7 @@ export function ReleaseBriefPanel({
   onFieldChange,
   onReset,
   onSubmit,
+  onBackToResults = null,
 }) {
   const [showOptional, setShowOptional] = useState(false);
   const formRef = useRef(null);
@@ -68,47 +69,47 @@ export function ReleaseBriefPanel({
 
   return (
     <section
-      aria-labelledby="brief-heading"
-      className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sheet)] sm:p-7"
+      aria-label="Release brief composer"
+      className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-8"
     >
-      <header className="mb-6 border-b border-[var(--border-subtle)] pb-5">
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="min-w-0">
-            <DisplayHeading
-              id="brief-heading"
-              as="h1"
-              className="text-[28px] leading-[1.14] sm:text-[31px]"
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
+        <Eyebrow tone="muted">Briefing Details</Eyebrow>
+        <div className="flex items-center gap-2">
+          {onBackToResults ? (
+            <Button
+              variant="ghost"
+              icon={ArrowLeft}
+              onClick={onBackToResults}
+              disabled={isSubmitting}
+              className="h-[34px] px-2.5 text-[12px]"
             >
-              Create your next release
-            </DisplayHeading>
-            <BodyText className="mt-2 text-[14px] leading-[21px]">
-              Give us the details. We&apos;ll turn your release into YouTube-ready content.
-            </BodyText>
-          </div>
+              Back to Results
+            </Button>
+          ) : null}
           {isDirty ? (
             <Button
               variant="ghost"
               icon={RotateCcw}
               onClick={onReset}
               disabled={isSubmitting}
-              className="h-[34px] shrink-0 px-2 text-[12px]"
+              className="h-[34px] px-2.5 text-[12px]"
             >
               Reset
             </Button>
           ) : null}
         </div>
-      </header>
+      </div>
 
       <form
         ref={formRef}
         onSubmit={handleSubmit}
-        className={`flex flex-col gap-4 transition-opacity duration-150 ${
+        className={`flex flex-col gap-5 transition-opacity duration-150 ${
           isSubmitting ? 'opacity-70' : ''
         }`}
         noValidate
       >
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium leading-4 text-[var(--text-primary)]">
+          <span className="text-[12px] font-medium leading-4 tracking-[0.01em] text-[var(--text-primary)] sm:text-[13px]">
             Release type
             <span className="ml-0.5 text-[var(--accent-primary)]" aria-hidden="true">
               *
@@ -147,25 +148,43 @@ export function ReleaseBriefPanel({
           }
         />
 
-        <SelectField
-          label="Genre or category"
-          name="genre"
-          required
-          disabled={isSubmitting}
-          value={brief.genre}
-          error={fieldErrors.genre}
-          placeholder={isMusic ? 'Select music genre' : 'Select film category'}
-          onChange={(event) => onFieldChange('genre', event.target.value)}
-        >
-          {categories.map((category) => (
-            <option key={category} value={category} className="bg-[var(--bg-surface)]">
-              {category}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <SelectField
+            label="Genre or category"
+            name="genre"
+            required
+            disabled={isSubmitting}
+            value={brief.genre}
+            error={fieldErrors.genre}
+            placeholder={isMusic ? 'Select music genre' : 'Select film category'}
+            onChange={(event) => onFieldChange('genre', event.target.value)}
+          >
+            {categories.map((category) => (
+              <option key={category} value={category} className="bg-[var(--bg-surface)]">
+                {category}
+              </option>
+            ))}
+            <option value={CUSTOM_CATEGORY_VALUE} className="bg-[var(--bg-surface)]">
+              Other (Specify)
             </option>
-          ))}
-          <option value={CUSTOM_CATEGORY_VALUE} className="bg-[var(--bg-surface)]">
-            Other (Specify)
-          </option>
-        </SelectField>
+          </SelectField>
+
+          <InputField
+            label="Mood or tone"
+            name="mood"
+            required
+            disabled={isSubmitting}
+            maxLength={FIELD_LIMITS.mood.max}
+            value={brief.mood}
+            error={fieldErrors.mood}
+            onChange={(event) => onFieldChange('mood', event.target.value)}
+            placeholder={
+              isMusic
+                ? 'e.g., Nocturnal, driving'
+                : 'e.g., Atmospheric, tense'
+            }
+          />
+        </div>
 
         {brief.genre === CUSTOM_CATEGORY_VALUE ? (
           <InputField
@@ -181,57 +200,43 @@ export function ReleaseBriefPanel({
           />
         ) : null}
 
-        <InputField
-          label="Mood or tone"
-          name="mood"
-          required
-          disabled={isSubmitting}
-          maxLength={FIELD_LIMITS.mood.max}
-          value={brief.mood}
-          error={fieldErrors.mood}
-          onChange={(event) => onFieldChange('mood', event.target.value)}
-          placeholder={
-            isMusic
-              ? 'e.g., Nocturnal, driving, atmospheric'
-              : 'e.g., Tense, melancholic, atmospheric'
-          }
-        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+          <InputField
+            label="Target audience"
+            name="targetAudience"
+            required
+            disabled={isSubmitting}
+            maxLength={FIELD_LIMITS.targetAudience.max}
+            value={brief.targetAudience}
+            error={fieldErrors.targetAudience}
+            onChange={(event) => onFieldChange('targetAudience', event.target.value)}
+            placeholder={
+              isMusic
+                ? 'e.g., Late-night electronic & soundtrack listeners'
+                : 'e.g., Indie cinema viewers and festival audiences'
+            }
+          />
 
-        <InputField
-          label="Target audience"
-          name="targetAudience"
-          required
-          disabled={isSubmitting}
-          maxLength={FIELD_LIMITS.targetAudience.max}
-          value={brief.targetAudience}
-          error={fieldErrors.targetAudience}
-          onChange={(event) => onFieldChange('targetAudience', event.target.value)}
-          placeholder={
-            isMusic
-              ? 'e.g., Late-night electronic & soundtrack listeners'
-              : 'e.g., Indie cinema viewers and festival audiences'
-          }
-        />
+          <InputField
+            label="Language"
+            name="language"
+            optionalLabel
+            disabled={isSubmitting}
+            maxLength={FIELD_LIMITS.language.max}
+            value={brief.language}
+            error={fieldErrors.language}
+            onChange={(event) => onFieldChange('language', event.target.value)}
+            placeholder="e.g., English"
+          />
+        </div>
 
-        <InputField
-          label="Language"
-          name="language"
-          optionalLabel
-          disabled={isSubmitting}
-          maxLength={FIELD_LIMITS.language.max}
-          value={brief.language}
-          error={fieldErrors.language}
-          onChange={(event) => onFieldChange('language', event.target.value)}
-          placeholder="e.g., English (default)"
-        />
-
-        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)]">
+        <div className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-input)]">
           <button
             type="button"
             aria-expanded={showOptional}
             aria-controls="optional-creative-details"
             onClick={() => setShowOptional((prev) => !prev)}
-            className="flex w-full items-center justify-between gap-3 rounded-[8px] px-3.5 py-3 text-left transition-colors duration-150 hover:bg-[var(--bg-secondary)]"
+            className="flex w-full items-center justify-between gap-3 rounded-[4px] px-4 py-3 text-left transition-colors duration-150 hover:bg-[var(--bg-secondary)]"
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -246,105 +251,118 @@ export function ReleaseBriefPanel({
                 {isMusic ? 'Artist or label' : 'Director or studio'}, context, direction, keywords, CTA
               </p>
             </div>
-            {showOptional ? (
-              <ChevronUp className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
-            )}
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform duration-200 ease-out ${
+                showOptional ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
           </button>
 
-          {showOptional ? (
-            <div
-              id="optional-creative-details"
-              className="flex flex-col gap-3.5 rounded-b-[8px] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
-            >
-              <InputField
-                label={isMusic ? 'Artist or label' : 'Director or studio'}
-                name="creator"
-                optionalLabel
-                disabled={isSubmitting}
-                maxLength={FIELD_LIMITS.creator.max}
-                value={brief.creator}
-                error={fieldErrors.creator}
-                onChange={(event) => onFieldChange('creator', event.target.value)}
-                placeholder={isMusic ? 'e.g., Kaelen Vance' : 'e.g., Mira Solis'}
-              />
+          <div
+            id="optional-creative-details"
+            aria-hidden={!showOptional}
+            inert={!showOptional}
+            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+              showOptional
+                ? 'grid-rows-[1fr] opacity-100'
+                : 'pointer-events-none grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="flex flex-col gap-4 rounded-b-[4px] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <InputField
+                    label={isMusic ? 'Artist or label' : 'Director or studio'}
+                    name="creator"
+                    optionalLabel
+                    disabled={isSubmitting}
+                    maxLength={FIELD_LIMITS.creator.max}
+                    value={brief.creator}
+                    error={fieldErrors.creator}
+                    onChange={(event) => onFieldChange('creator', event.target.value)}
+                    placeholder={isMusic ? 'e.g., Kaelen Vance' : 'e.g., Mira Solis'}
+                  />
 
-              <InputField
-                label="Release context"
-                name="releaseContext"
-                optionalLabel
-                disabled={isSubmitting}
-                maxLength={FIELD_LIMITS.releaseContext.max}
-                value={brief.releaseContext}
-                error={fieldErrors.releaseContext}
-                onChange={(event) => onFieldChange('releaseContext', event.target.value)}
-                placeholder={
-                  isMusic
-                    ? 'e.g., Lead single visualizer premiere'
-                    : 'e.g., Official festival trailer release'
-                }
-              />
+                  <InputField
+                    label="Release context"
+                    name="releaseContext"
+                    optionalLabel
+                    disabled={isSubmitting}
+                    maxLength={FIELD_LIMITS.releaseContext.max}
+                    value={brief.releaseContext}
+                    error={fieldErrors.releaseContext}
+                    onChange={(event) => onFieldChange('releaseContext', event.target.value)}
+                    placeholder={
+                      isMusic
+                        ? 'e.g., Lead single visualizer premiere'
+                        : 'e.g., Official festival trailer release'
+                    }
+                  />
+                </div>
 
-              <TextareaField
-                label="Creative direction"
-                name="creativeDirection"
-                optionalLabel
-                rows={2}
-                disabled={isSubmitting}
-                maxLength={FIELD_LIMITS.creativeDirection.max}
-                showCounter
-                value={brief.creativeDirection}
-                error={fieldErrors.creativeDirection}
-                onChange={(event) => onFieldChange('creativeDirection', event.target.value)}
-                placeholder={
-                  isMusic
-                    ? 'e.g., Analog hardware aesthetic, understated editorial tone'
-                    : 'e.g., 35mm neo-noir framing, intrigue without spoilers'
-                }
-              />
+                <TextareaField
+                  label="Creative direction"
+                  name="creativeDirection"
+                  optionalLabel
+                  rows={2}
+                  disabled={isSubmitting}
+                  maxLength={FIELD_LIMITS.creativeDirection.max}
+                  showCounter
+                  value={brief.creativeDirection}
+                  error={fieldErrors.creativeDirection}
+                  onChange={(event) => onFieldChange('creativeDirection', event.target.value)}
+                  placeholder={
+                    isMusic
+                      ? 'e.g., Analog hardware aesthetic, understated editorial tone'
+                      : 'e.g., 35mm neo-noir framing, intrigue without spoilers'
+                  }
+                />
 
-              <InputField
-                label="Keywords"
-                name="keywords"
-                optionalLabel
-                disabled={isSubmitting}
-                maxLength={FIELD_LIMITS.keywordsRaw.max}
-                value={brief.keywords}
-                error={fieldErrors.keywords}
-                helperText={
-                  parsedKeywords.length > 0
-                    ? `${parsedKeywords.length}/${FIELD_LIMITS.keywordsCount.max} keywords ready`
-                    : 'Separate with commas (up to 10)'
-                }
-                onChange={(event) => onFieldChange('keywords', event.target.value)}
-                placeholder={
-                  isMusic
-                    ? 'e.g., analog synth, night drive, visualizer'
-                    : 'e.g., short film, 35mm, neo-noir'
-                }
-              />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <InputField
+                    label="Keywords"
+                    name="keywords"
+                    optionalLabel
+                    disabled={isSubmitting}
+                    maxLength={FIELD_LIMITS.keywordsRaw.max}
+                    value={brief.keywords}
+                    error={fieldErrors.keywords}
+                    helperText={
+                      parsedKeywords.length > 0
+                        ? `${parsedKeywords.length}/${FIELD_LIMITS.keywordsCount.max} keywords ready`
+                        : 'Separate with commas (up to 10)'
+                    }
+                    onChange={(event) => onFieldChange('keywords', event.target.value)}
+                    placeholder={
+                      isMusic
+                        ? 'e.g., analog synth, night drive'
+                        : 'e.g., short film, 35mm, neo-noir'
+                    }
+                  />
 
-              <InputField
-                label="Call to action"
-                name="callToAction"
-                optionalLabel
-                disabled={isSubmitting}
-                maxLength={FIELD_LIMITS.callToAction.max}
-                value={brief.callToAction}
-                error={fieldErrors.callToAction}
-                onChange={(event) => onFieldChange('callToAction', event.target.value)}
-                placeholder={
-                  isMusic
-                    ? 'e.g., Stream the full EP on all platforms'
-                    : 'e.g., Watch the full film and subscribe'
-                }
-              />
+                  <InputField
+                    label="Call to action"
+                    name="callToAction"
+                    optionalLabel
+                    disabled={isSubmitting}
+                    maxLength={FIELD_LIMITS.callToAction.max}
+                    value={brief.callToAction}
+                    error={fieldErrors.callToAction}
+                    onChange={(event) => onFieldChange('callToAction', event.target.value)}
+                    placeholder={
+                      isMusic
+                        ? 'e.g., Stream the EP everywhere'
+                        : 'e.g., Watch the full film and subscribe'
+                    }
+                  />
+                </div>
+              </div>
             </div>
-          ) : null}
+          </div>
         </div>
 
-        <div className="mt-1 flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-4">
+        <div className="mt-1 flex flex-col gap-2.5 border-t border-[var(--border-subtle)] pt-5">
           <Button
             type="submit"
             variant="primary"
@@ -360,8 +378,8 @@ export function ReleaseBriefPanel({
           </Button>
           <p className="text-center text-[12px] text-[var(--text-secondary)]">
             {isSubmitting
-              ? 'Connecting to StudioSpark AI...'
-              : 'Generates 5 title ideas, top recommendation, description & hashtags'}
+              ? 'Preparing titles, editorial rationale, description, and hashtags...'
+              : 'Prepares 5 title ideas, a recommended pick, a YouTube description, and hashtags.'}
           </p>
         </div>
       </form>

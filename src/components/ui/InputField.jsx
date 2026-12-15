@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 const CONTROL_BASE =
-  'w-full rounded-[8px] bg-[var(--bg-input)] border text-[15px] sm:text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:outline-none focus:bg-[var(--bg-surface)] focus:border-[var(--accent-primary)] focus:shadow-[var(--focus-ring-shadow)] disabled:cursor-not-allowed disabled:bg-[var(--bg-secondary)] disabled:text-[var(--text-disabled)]';
+  'w-full rounded-[4px] bg-[var(--bg-input)] border text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:outline-none focus:bg-[var(--bg-surface)] focus:border-[var(--accent-primary)] focus:shadow-[var(--focus-ring-shadow)] disabled:cursor-not-allowed disabled:bg-[var(--bg-secondary)] disabled:text-[var(--text-disabled)]';
 
 function FieldShell({
   id,
@@ -22,7 +22,7 @@ function FieldShell({
       <div className="flex items-baseline justify-between gap-2">
         <label
           htmlFor={id}
-          className="text-[13px] font-medium leading-4 text-[var(--text-primary)]"
+          className="text-[12px] font-medium leading-4 tracking-[0.01em] text-[var(--text-primary)] sm:text-[13px]"
         >
           {label}
           {required ? (
@@ -31,13 +31,13 @@ function FieldShell({
             </span>
           ) : null}
           {optionalLabel ? (
-            <span className="ml-1.5 text-[11px] font-normal text-[var(--text-secondary)]">
+            <span className="studio-mono ml-2 text-[11px] font-normal text-[var(--text-muted)]">
               Optional
             </span>
           ) : null}
         </label>
         {counter ? (
-          <span className="studio-num text-[12px] leading-4 text-[var(--text-secondary)]">
+          <span className="studio-mono text-[11px] leading-4 text-[var(--text-muted)]">
             {counter}
           </span>
         ) : null}

@@ -3,8 +3,6 @@ const VARIANT_CLASSES = {
     'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
   accent:
     'bg-[var(--accent-light)] text-[var(--accent-primary)] border-[var(--accent-border)]',
-  violet:
-    'bg-[var(--accent-light)] text-[var(--accent-primary)] border-[var(--accent-border)]',
   music:
     'bg-[var(--accent-light)] text-[var(--accent-primary)] border-[var(--accent-border)]',
   film:
@@ -14,7 +12,7 @@ const VARIANT_CLASSES = {
 export function Badge({ children, variant = 'neutral', className = '' }) {
   return (
     <span
-      className={`studio-num inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border px-2 py-0.5 text-[11px] font-medium leading-[15px] ${
+      className={`studio-mono inline-flex items-center gap-1 whitespace-nowrap rounded-[3px] border px-1.5 py-0.5 text-[11px] font-medium leading-[14px] ${
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.neutral
       } ${className}`}
     >

@@ -101,12 +101,13 @@ StudioSpark/
 │   └── releaseContract.js         # Shared isomorphic brief validators, schemas, and output validation
 ├── src/
 │   ├── components/
-│   │   ├── ui/                    # Reusable primitives (Badge, Button, Card, IconButton, InputField, SegmentedControl, Spinner, ToastNotice, Typography)
-│   │   ├── AppHeader.jsx          # 56px studio header, mobile History trigger, New Brief action
-│   │   ├── EmptyResultsState.jsx  # Honest zero-state output overview
-│   │   ├── ErrorState.jsx         # Categorized retryable/dismissible error card
-│   │   ├── GeneratedResultsView.jsx # Editable titles, description, hashtags, reasoning, copy & export
-│   │   ├── HistorySidebar.jsx     # 272px desktop rail & mobile slide-over drawer with inline delete confirmations
+│   │   ├── ui/                    # Reusable primitives (Badge, Button, IconButton, InputField, SegmentedControl, Spinner, ToastNotice, Typography)
+│   │   ├── AppHeader.jsx          # 60px studio header with History trigger, New Release, and Export menu
+│   │   ├── BriefSummaryPanel.jsx  # Live brief summary & compact Stage 2 editorial brief column
+│   │   ├── EmptyResultsState.jsx  # Minimal editorial zero-state introduction
+│   │   ├── ErrorState.jsx         # Categorized retryable/dismissible error banner
+│   │   ├── GeneratedResultsView.jsx # Editorial release manuscript (recommended pick, titles, description, hashtags, export)
+│   │   ├── HistoryDrawer.jsx      # Slide-over generation history drawer with inline delete confirmations
 │   │   ├── LoadingState.jsx       # Accessible generation skeleton with cancel control
 │   │   ├── ReleaseBriefPanel.jsx  # Dynamic Music/Film brief composer with inline validation
 │   │   └── ResultWorkspace.jsx    # State router for idle, loading, error, and generated views
@@ -120,8 +121,8 @@ StudioSpark/
 │   │   ├── exportPackage.js       # Safe filenames and Markdown/plain-text download formatters
 │   │   ├── resultWorkspace.js     # Immutable title/description/hashtag editing & section merge helpers
 │   │   └── storage.js             # Versioned localStorage persistence, draft recovery & quota trimming
-│   ├── App.jsx                    # Responsive 3-zone studio layout
-│   ├── index.css                  # Tailwind CSS v4 + light editorial @theme tokens
+│   ├── App.jsx                    # Two-stage editorial brief composer & release manuscript workspace
+│   ├── index.css                  # Tailwind CSS v4 + Archival Studio Press @theme tokens & motion
 │   └── main.jsx                   # React root
 ├── tests/                         # Node built-in test suite (validation, API handler, client API, storage, export)
 ├── .env.example                   # Environment variable template
