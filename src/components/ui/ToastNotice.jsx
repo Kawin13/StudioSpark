@@ -47,12 +47,23 @@ export function ToastNotice({ toast, onDismiss }) {
             {toast.message}
           </p>
         </div>
-        <IconButton
-          icon={X}
-          label="Dismiss notification"
-          onClick={onDismiss}
-          className="h-[32px] w-[32px] sm:h-[28px] sm:w-[28px]"
-        />
+        <div className="flex shrink-0 items-center gap-1.5">
+          {toast.actionLabel && toast.onAction ? (
+            <button
+              type="button"
+              onClick={toast.onAction}
+              className="inline-flex min-h-[34px] items-center rounded-[4px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-2.5 text-[12px] font-semibold text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-primary)] hover:text-white"
+            >
+              {toast.actionLabel}
+            </button>
+          ) : null}
+          <IconButton
+            icon={X}
+            label="Dismiss notification"
+            onClick={onDismiss}
+            className="h-[34px] w-[34px] sm:h-[28px] sm:w-[28px]"
+          />
+        </div>
       </div>
     </div>
   );

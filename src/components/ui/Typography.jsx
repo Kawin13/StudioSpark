@@ -1,7 +1,7 @@
 export function DisplayHeading({ as: Tag = 'h1', children, className = '', ...props }) {
   return (
     <Tag
-      className={`studio-display font-normal text-[36px] leading-[1.06] tracking-[-0.01em] text-[var(--text-primary)] sm:text-[46px] lg:text-[50px] ${className}`}
+      className={`studio-display font-normal text-[34px] leading-[1.08] tracking-[-0.02em] text-[var(--text-primary)] [text-wrap:balance] sm:text-[42px] lg:text-[46px] ${className}`}
       {...props}
     >
       {children}
@@ -12,7 +12,7 @@ export function DisplayHeading({ as: Tag = 'h1', children, className = '', ...pr
 export function SectionHeading({ as: Tag = 'h2', children, className = '', ...props }) {
   return (
     <Tag
-      className={`studio-display font-normal text-[25px] leading-[1.14] tracking-[-0.005em] text-[var(--text-primary)] sm:text-[28px] ${className}`}
+      className={`studio-display font-medium text-[24px] leading-[1.18] tracking-[-0.015em] text-[var(--text-primary)] sm:text-[27px] ${className}`}
       {...props}
     >
       {children}
@@ -32,7 +32,7 @@ export function Eyebrow({ children, tone = 'secondary', className = '', ...props
 
   return (
     <span
-      className={`studio-mono block text-[11px] font-medium uppercase leading-4 tracking-[0.09em] ${toneClass} ${className}`}
+      className={`studio-mono block text-[11.5px] font-medium uppercase leading-4 tracking-[0.08em] sm:text-[12px] ${toneClass} ${className}`}
       {...props}
     >
       {children}
@@ -49,7 +49,7 @@ export function BodyText({ as: Tag = 'p', tone = 'secondary', children, classNam
         : 'text-[var(--text-secondary)]';
 
   return (
-    <Tag className={`text-[15px] leading-[1.68] ${toneClass} ${className}`}>
+    <Tag className={`text-[15.5px] leading-[1.68] ${toneClass} ${className}`}>
       {children}
     </Tag>
   );
@@ -67,7 +67,7 @@ export function MonoMeta({ children, tone = 'secondary', className = '', ...prop
 
   return (
     <span
-      className={`studio-mono text-[11px] leading-4 sm:text-[12px] ${toneClass} ${className}`}
+      className={`studio-mono text-[11.5px] leading-4 sm:text-[12px] ${toneClass} ${className}`}
       {...props}
     >
       {children}

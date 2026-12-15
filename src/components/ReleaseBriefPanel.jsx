@@ -54,6 +54,13 @@ export function ReleaseBriefPanel({
   const categories = getCategoryOptionsForType(brief.releaseType);
   const optionalCount = countFilledOptionalFields(brief);
   const parsedKeywords = parseKeywords(brief.keywords);
+  const hasAnyRequiredInput = Boolean(
+    brief.title.trim() ||
+      brief.genre.trim() ||
+      brief.customGenre.trim() ||
+      brief.mood.trim() ||
+      brief.targetAudience.trim()
+  );
 
   useEffect(() => {
     if (hasOptionalFieldErrors(fieldErrors)) {
@@ -446,18 +453,20 @@ export function ReleaseBriefPanel({
             variant="primary"
             fullWidth
             icon={Sparkles}
-            disabled={isSubmitting}
+            disabled={isSubmitting || !hasAnyRequiredInput}
           >
             {isSubmitting
               ? 'Generating Ideas...'
               : hasGeneratedResult
-                ? 'Regenerate Ideas'
+                ? 'Regenerate All'
                 : 'Generate Ideas'}
           </Button>
           <p className="text-center text-[12px] text-[var(--text-secondary)]">
             {isSubmitting
               ? 'Preparing titles, editorial rationale, description, and hashtags...'
-              : 'Prepares 5 title ideas, a recommended pick, a YouTube description, and hashtags.'}
+              : !hasAnyRequiredInput
+                ? 'Enter release title, genre, mood, and target audience to enable generation.'
+                : 'Prepares 5 title ideas, a recommended pick, a YouTube description, and hashtags.'}
           </p>
         </div>
       </form>

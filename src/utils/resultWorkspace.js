@@ -1,4 +1,8 @@
-import { normalizeHashtag } from '../../shared/releaseContract.js';
+import {
+  normalizeHashtag,
+  TITLE_HARD_LIMIT,
+  TITLE_SOFT_LIMIT,
+} from '../../shared/releaseContract.js';
 
 export const MAX_USER_HASHTAGS = 15;
 
@@ -152,6 +156,97 @@ export function getSelectedTitle(result, selectedTitleIndex = 0) {
   }
   const value = result.titleSuggestions[selectedTitleIndex];
   return typeof value === 'string' ? value.trim() : '';
+}
+
+export function getTitleLengthStatus(title = '') {
+  const count = String(title || '').length;
+  const trimmedCount = String(title || '').trim().length;
+  if (trimmedCount === 0) {
+    return {
+      count,
+      tone: 'muted',
+      isEmpty: true,
+      isOverSoftLimit: false,
+      isOverHardLimit: false,
+      label: `${count} / ${TITLE_HARD_LIMIT} characters`,
+      hint: '',
+    };
+  }
+  if (count > TITLE_HARD_LIMIT) {
+    return {
+      count,
+      tone: 'error',
+      isEmpty: false,
+      isOverSoftLimit: true,
+      isOverHardLimit: true,
+      label: `${count} / ${TITLE_HARD_LIMIT} characters`,
+      hint: `Exceeds YouTube's ${TITLE_HARD_LIMIT}-character limit — shorten before exporting.`,
+    };
+  }
+  if (count > TITLE_SOFT_LIMIT) {
+    return {
+      count,
+      tone: 'warning',
+      isEmpty: false,
+      isOverSoftLimit: true,
+      isOverHardLimit: false,
+      label: `${count} / ${TITLE_HARD_LIMIT} characters`,
+      hint: `Over ${TITLE_SOFT_LIMIT} characters — may truncate in Search results.`,
+    };
+  }
+  return {
+    count,
+    tone: 'muted',
+    isEmpty: false,
+    isOverSoftLimit: false,
+    isOverHardLimit: false,
+    label: `${count} / ${TITLE_HARD_LIMIT} characters`,
+    hint: '',
+  };
+}
+
+export function getEditedSectionsSummary(baselineResult, currentResult) {
+  if (!baselineResult || !currentResult) {
+    return {
+      titles: false,
+      description: false,
+      hashtags: false,
+      hasAnyEdits: false,
+      editedLabels: [],
+    };
+  }
+
+  const baseTitles = Array.isArray(baselineResult.titleSuggestions)
+    ? baselineResult.titleSuggestions
+    : [];
+  const currTitles = Array.isArray(currentResult.titleSuggestions)
+    ? currentResult.titleSuggestions
+    : [];
+  const titlesEdited =
+    baseTitles.length !== currTitles.length ||
+    baseTitles.some((item, idx) => String(item || '') !== String(currTitles[idx] || ''));
+
+  const descriptionEdited =
+    String(baselineResult.description || '') !== String(currentResult.description || '');
+
+  const baseTags = Array.isArray(baselineResult.hashtags) ? baselineResult.hashtags : [];
+  const currTags = Array.isArray(currentResult.hashtags) ? currentResult.hashtags : [];
+  const hashtagsEdited =
+    baseTags.length !== currTags.length ||
+    baseTags.some((tag, idx) => tag !== currTags[idx]);
+
+  const editedLabels = [];
+  if (titlesEdited) editedLabels.push('title suggestions');
+  if (descriptionEdited) editedLabels.push('YouTube description');
+  if (hashtagsEdited) editedLabels.push('hashtags');
+
+  return {
+    titles: titlesEdited,
+    description: descriptionEdited,
+    hashtags: hashtagsEdited,
+    hasAnyEdits: editedLabels.length > 0,
+    editedLabels,
+  };
 }
 
 export function formatFullResultPackage(result, selectedTitleIndex = 0) {

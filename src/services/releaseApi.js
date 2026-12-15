@@ -65,24 +65,17 @@ function createCombinedSignal(externalSignal, timeoutMs) {
   };
 }
 
-export async function generateReleaseContent(
-  brief,
-  {
-    section = 'all',
-    hints = null,
-    signal = null,
-    timeoutMs = DEFAULT_CLIENT_TIMEOUT_MS,
-    fetchImpl = globalThis.fetch,
-  } = {}
+async function postApiJson(
+  endpoint,
+  requestPayload,
+  { signal = null, timeoutMs = DEFAULT_CLIENT_TIMEOUT_MS, fetchImpl = globalThis.fetch } = {}
 ) {
   const combined = createCombinedSignal(signal, timeoutMs);
-  const requestPayload =
-    section === 'all' && !hints ? brief : { brief, section, ...(hints ? { hints } : {}) };
 
   try {
     let response;
     try {
-      response = await fetchImpl('/api/generate', {
+      response = await fetchImpl(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -138,7 +131,7 @@ export async function generateReleaseContent(
         title: getTitleForCode(code, response.status),
         message:
           apiError.message ||
-          'Unable to generate YouTube content right now. Please try again.',
+          'Unable to complete the AI request right now. Please try again.',
         fieldErrors: apiError.fieldErrors || null,
         retryable: Boolean(apiError.retryable ?? response.status >= 500),
         status: response.status,
@@ -159,4 +152,39 @@ export async function generateReleaseContent(
   } finally {
     combined.cleanup();
   }
+}
+
+export async function generateReleaseContent(
+  brief,
+  {
+    section = 'all',
+    hints = null,
+    signal = null,
+    timeoutMs = DEFAULT_CLIENT_TIMEOUT_MS,
+    fetchImpl = globalThis.fetch,
+  } = {}
+) {
+  const requestPayload =
+    section === 'all' && !hints ? brief : { brief, section, ...(hints ? { hints } : {}) };
+
+  return postApiJson('/api/generate', requestPayload, { signal, timeoutMs, fetchImpl });
+}
+
+export async function generateThumbnailImage(
+  brief,
+  {
+    selectedTitle = '',
+    variationSeed = '',
+    signal = null,
+    timeoutMs = DEFAULT_CLIENT_TIMEOUT_MS,
+    fetchImpl = globalThis.fetch,
+  } = {}
+) {
+  const payload = {
+    brief,
+    ...(selectedTitle ? { selectedTitle } : {}),
+    ...(variationSeed ? { variationSeed } : {}),
+  };
+
+  return postApiJson('/api/generate-thumbnail', payload, { signal, timeoutMs, fetchImpl });
 }

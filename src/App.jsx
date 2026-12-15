@@ -8,6 +8,7 @@ import {
 import { EmptyResultsState } from './components/EmptyResultsState.jsx';
 import { ErrorState } from './components/ErrorState.jsx';
 import { HistoryDrawer } from './components/HistoryDrawer.jsx';
+import { RegenerationConfirmDialog } from './components/RegenerationConfirmDialog.jsx';
 import { ReleaseBriefPanel } from './components/ReleaseBriefPanel.jsx';
 import { ResultWorkspace } from './components/ResultWorkspace.jsx';
 import { SegmentedControl } from './components/ui/SegmentedControl.jsx';
@@ -22,6 +23,7 @@ export default function App() {
     fieldErrors,
     status,
     regeneratingTarget,
+    pendingRegeneration,
     generatedResult,
     selectedTitleIndex,
     error,
@@ -39,7 +41,9 @@ export default function App() {
     loadSampleBrief,
     resetBrief,
     submitBrief,
-    regenerateSection,
+    requestRegeneration,
+    confirmPendingRegeneration,
+    cancelPendingRegeneration,
     retryGeneration,
     cancelGeneration,
     dismissError,
@@ -66,10 +70,10 @@ export default function App() {
   const titleInputRef = useRef(null);
 
   useEffect(() => {
-    if (status === 'loading' || !generatedResult) {
+    if (status === 'loading' || regeneratingTarget === 'all' || !generatedResult) {
       setIsEditingBrief(false);
     }
-  }, [status, generatedResult]);
+  }, [status, regeneratingTarget, generatedResult]);
 
   const activeSession = sessions.find((item) => item.id === activeSessionId) || null;
   const activeSheetNumber = activeSession?.sheetNumber ?? null;
@@ -137,12 +141,12 @@ export default function App() {
   );
 
   const handleSubmitBrief = useCallback(() => {
-    const result = submitBrief('all');
-    if (result?.valid) {
+    const result = generatedResult ? requestRegeneration('all') : submitBrief('all');
+    if (result?.valid && !result?.needsConfirmation) {
       setIsEditingBrief(false);
     }
     return result;
-  }, [submitBrief]);
+  }, [generatedResult, requestRegeneration, submitBrief]);
 
   const mobileTabOptions = [
     { value: 'brief', label: 'Brief' },
@@ -201,6 +205,7 @@ export default function App() {
             {status === 'error' && error && !generatedResult ? (
               <div className="mb-6">
                 <ErrorState
+                  code={error.code}
                   title={error.title || 'Generation Failed'}
                   message={error.message}
                   retryable={Boolean(error.retryable)}
@@ -247,7 +252,7 @@ export default function App() {
                   sheetNumber={activeSheetNumber}
                   isBusy={isSubmitting}
                   onEditBrief={() => setIsEditingBrief(true)}
-                  onRegenerateAll={() => submitBrief('all')}
+                  onRegenerateAll={() => requestRegeneration('all')}
                 />
               </div>
 
@@ -279,6 +284,7 @@ export default function App() {
               >
                 <ResultWorkspace
                   status={status}
+                  brief={brief}
                   sheetNumber={activeSheetNumber}
                   releaseTitle={brief.title}
                   releaseType={brief.releaseType}
@@ -291,8 +297,8 @@ export default function App() {
                   onCancel={cancelGeneration}
                   onRetry={retryGeneration}
                   onDismissError={dismissError}
-                  onRegenerateAll={() => submitBrief('all')}
-                  onRegenerateSection={regenerateSection}
+                  onRegenerateAll={() => requestRegeneration('all')}
+                  onRegenerateSection={requestRegeneration}
                   onSelectTitle={selectPreferredTitle}
                   onEditTitle={editTitle}
                   onEditDescription={editDescription}
@@ -320,6 +326,13 @@ export default function App() {
         onCreateFirstRelease={handleCreateFirstRelease}
         onClose={closeMobileHistory}
         returnFocusRef={historyTriggerRef}
+      />
+
+      <RegenerationConfirmDialog
+        pending={pendingRegeneration}
+        isBusy={isSubmitting}
+        onConfirm={confirmPendingRegeneration}
+        onCancel={cancelPendingRegeneration}
       />
 
       <ToastNotice toast={toast} onDismiss={dismissToast} />

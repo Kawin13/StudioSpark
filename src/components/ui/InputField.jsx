@@ -22,7 +22,7 @@ function FieldShell({
       <div className="flex items-baseline justify-between gap-2">
         <label
           htmlFor={id}
-          className="text-[12px] font-medium leading-4 tracking-[0.01em] text-[var(--text-primary)] sm:text-[13px]"
+          className="text-[13px] font-medium leading-5 text-[var(--text-primary)] sm:text-[13.5px]"
         >
           {label}
           {required ? (
@@ -31,24 +31,24 @@ function FieldShell({
             </span>
           ) : null}
           {optionalLabel ? (
-            <span className="studio-mono ml-2 text-[11px] font-normal text-[var(--text-muted)]">
+            <span className="studio-mono ml-2 text-[11.5px] font-normal text-[var(--text-muted)]">
               Optional
             </span>
           ) : null}
         </label>
         {counter ? (
-          <span className="studio-mono text-[11px] leading-4 text-[var(--text-muted)]">
+          <span className="studio-mono text-[11.5px] leading-4 text-[var(--text-muted)]">
             {counter}
           </span>
         ) : null}
       </div>
       {children}
       {error ? (
-        <p id={errorId} className="text-[12px] leading-4 text-[var(--status-error)]" role="alert">
+        <p id={errorId} className="text-[12.5px] leading-[18px] text-[var(--status-error)]" role="alert">
           {error}
         </p>
       ) : helperText ? (
-        <p id={helperId} className="text-[12px] leading-4 text-[var(--text-secondary)]">
+        <p id={helperId} className="text-[12.5px] leading-[18px] text-[var(--text-secondary)]">
           {helperText}
         </p>
       ) : null}

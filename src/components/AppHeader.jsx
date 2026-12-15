@@ -50,8 +50,8 @@ export function AppHeader({
 
   return (
     <header className="sticky top-0 z-30 h-[60px] shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-      <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-8">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-8">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
           <span
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-canvas)]"
             aria-hidden="true"
@@ -62,7 +62,7 @@ export function AppHeader({
           </span>
 
           <div className="flex min-w-0 items-baseline gap-2.5">
-            <span className="studio-display whitespace-nowrap text-[23px] leading-none tracking-[-0.01em] text-[var(--text-primary)] sm:text-[26px]">
+            <span className="studio-display whitespace-nowrap text-[20px] font-medium leading-none tracking-[-0.02em] text-[var(--text-primary)] sm:text-[24px]">
               StudioSpark
             </span>
             <span className="hidden text-[var(--border-strong)] lg:inline" aria-hidden="true">
@@ -74,13 +74,13 @@ export function AppHeader({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             ref={historyTriggerRef}
             type="button"
             onClick={onOpenHistory}
             aria-label={`Open release archive (${historyCount} saved)`}
-            className="inline-flex h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] sm:h-[36px] sm:gap-2 sm:px-3"
+            className="inline-flex h-[44px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] sm:h-[36px] sm:gap-2 sm:px-3"
           >
             <History className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
             <span className="hidden sm:inline">History</span>
@@ -97,7 +97,7 @@ export function AppHeader({
             icon={Plus}
             onClick={onNewBrief}
             aria-label="New Release"
-            className="h-[40px] px-2.5 text-[13px] sm:h-[36px] sm:px-3"
+            className="h-[44px] px-2 text-[13px] sm:h-[36px] sm:px-3"
           >
             <span className="sm:hidden">New</span>
             <span className="hidden sm:inline">New Release</span>
@@ -112,7 +112,7 @@ export function AppHeader({
                 aria-label="Export options"
                 title="Export release package"
                 onClick={() => setExportMenuOpen((prev) => !prev)}
-                className="inline-flex h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-secondary)] hover:bg-[var(--bg-surface)] sm:h-[36px] sm:px-3"
+                className="inline-flex h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-secondary)] hover:bg-[var(--bg-surface)] sm:h-[36px] sm:min-w-0 sm:px-3"
               >
                 <Download className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
                 <span className="hidden sm:inline">Export</span>

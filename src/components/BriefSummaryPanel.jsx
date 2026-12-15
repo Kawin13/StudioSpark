@@ -113,15 +113,11 @@ export function CompactBriefColumn({
         <SummaryRow label="Genre / Category" value={genreDisplay} />
         <SummaryRow label="Mood / Tone" value={brief.mood} />
         <SummaryRow label="Target Audience" value={brief.targetAudience} />
-        {brief.language?.trim() ? <SummaryRow label="Language" value={brief.language} /> : null}
         {brief.creator?.trim() ? (
           <SummaryRow
             label={isMusic ? 'Artist / Label' : 'Director / Studio'}
             value={brief.creator}
           />
-        ) : null}
-        {brief.releaseContext?.trim() ? (
-          <SummaryRow label="Release Context" value={brief.releaseContext} />
         ) : null}
       </dl>
 

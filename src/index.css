@@ -2,7 +2,7 @@
 
 @theme {
   /* Typography */
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
@@ -14,7 +14,7 @@
 
   --color-text-primary: #18181b;
   --color-text-secondary: #53524b;
-  --color-text-muted: #6e6c64;
+  --color-text-muted: #605e57;
 
   --color-border-subtle: #dfddd4;
   --color-border-strong: #c9c5b8;
@@ -25,7 +25,7 @@
   --color-accent-border: #c7d4f0;
 
   --color-success: #16865d;
-  --color-warning: #a66a13;
+  --color-warning: #8a5306;
   --color-error: #c74747;
 }
 
@@ -39,7 +39,7 @@
 
   --text-primary: #18181b;
   --text-secondary: #53524b;
-  --text-muted: #6e6c64;
+  --text-muted: #605e57;
   --text-disabled: #9f9c92;
 
   --border-subtle: #dfddd4;
@@ -55,7 +55,7 @@
   --status-success-tint: #eaf6f0;
   --status-success-border: #bfe3d1;
 
-  --status-warning: #a66a13;
+  --status-warning: #8a5306;
   --status-warning-tint: #fdf5e7;
   --status-warning-border: #ead1a1;
 
@@ -106,6 +106,7 @@
 
 .studio-display {
   font-family: var(--font-display);
+  font-optical-sizing: auto;
   font-weight: 400;
 }
 

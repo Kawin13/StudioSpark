@@ -4,7 +4,9 @@ import {
   addHashtagToResult,
   findRecommendedTitleIndex,
   formatFullResultPackage,
+  getEditedSectionsSummary,
   getSelectedTitle,
+  getTitleLengthStatus,
   mergeRegeneratedSection,
   removeHashtagFromResult,
   truncateAtWordBoundary,
@@ -110,4 +112,53 @@ test('truncateAtWordBoundary never slices cleanly inside a word', () => {
   assert.ok(truncated.length <= 45);
   assert.equal(truncated.includes('explorin…'), false);
   assert.equal(truncateAtWordBoundary('Short line', 45), 'Short line');
+});
+
+test('getTitleLengthStatus enforces 56, 70, 71, 100, and 101 character boundaries consistently', () => {
+  const s56 = getTitleLengthStatus('A'.repeat(56));
+  assert.equal(s56.label, '56 / 100 characters');
+  assert.equal(s56.tone, 'muted');
+  assert.equal(s56.isOverSoftLimit, false);
+  assert.equal(s56.isOverHardLimit, false);
+
+  const s70 = getTitleLengthStatus('A'.repeat(70));
+  assert.equal(s70.label, '70 / 100 characters');
+  assert.equal(s70.tone, 'muted');
+  assert.equal(s70.isOverSoftLimit, false);
+  assert.equal(s70.isOverHardLimit, false);
+
+  const s71 = getTitleLengthStatus('A'.repeat(71));
+  assert.equal(s71.label, '71 / 100 characters');
+  assert.equal(s71.tone, 'warning');
+  assert.equal(s71.isOverSoftLimit, true);
+  assert.equal(s71.isOverHardLimit, false);
+
+  const s100 = getTitleLengthStatus('A'.repeat(100));
+  assert.equal(s100.label, '100 / 100 characters');
+  assert.equal(s100.tone, 'warning');
+  assert.equal(s100.isOverSoftLimit, true);
+  assert.equal(s100.isOverHardLimit, false);
+
+  const s101 = getTitleLengthStatus('A'.repeat(101));
+  assert.equal(s101.label, '101 / 100 characters');
+  assert.equal(s101.tone, 'error');
+  assert.equal(s101.isOverSoftLimit, true);
+  assert.equal(s101.isOverHardLimit, true);
+});
+
+test('getEditedSectionsSummary identifies exact customized sections for regeneration safety', () => {
+  const unchanged = getEditedSectionsSummary(BASE_RESULT, BASE_RESULT);
+  assert.equal(unchanged.hasAnyEdits, false);
+  assert.deepEqual(unchanged.editedLabels, []);
+
+  const titleAndDescEdited = updateDescriptionText(
+    updateTitleOption(BASE_RESULT, 0, 'Custom User Title'),
+    'Edited YouTube description.'
+  );
+  const summary = getEditedSectionsSummary(BASE_RESULT, titleAndDescEdited);
+  assert.equal(summary.hasAnyEdits, true);
+  assert.equal(summary.titles, true);
+  assert.equal(summary.description, true);
+  assert.equal(summary.hashtags, false);
+  assert.deepEqual(summary.editedLabels, ['title suggestions', 'YouTube description']);
 });

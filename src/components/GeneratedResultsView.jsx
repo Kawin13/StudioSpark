@@ -21,6 +21,7 @@ import {
 import {
   formatFullResultPackage,
   getSelectedTitle,
+  getTitleLengthStatus,
   MAX_USER_HASHTAGS,
 } from '../utils/resultWorkspace.js';
 import { formatSheetNumber } from '../utils/storage.js';
@@ -146,7 +147,7 @@ function AutoWrapTitleInput({
           event.currentTarget.blur();
         }
       }}
-      className="min-w-0 w-full resize-none overflow-hidden rounded-[4px] border border-transparent bg-transparent px-2 py-1 text-[15px] font-medium leading-[1.45] text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:shadow-[var(--focus-ring-shadow)] focus:outline-none disabled:text-[var(--text-disabled)]"
+      className="min-w-0 w-full resize-none overflow-hidden rounded-[4px] border border-transparent bg-transparent px-2 py-1 text-[15.5px] font-medium leading-[1.48] text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:shadow-[var(--focus-ring-shadow)] focus:outline-none disabled:text-[var(--text-disabled)] sm:text-[16.5px]"
     />
   );
 }
@@ -206,6 +207,7 @@ const REGEN_LABELS = {
 
 export function GeneratedResultsView({
   result,
+  brief = null,
   sheetNumber = null,
   releaseTitle = '',
   releaseType,
@@ -244,8 +246,9 @@ export function GeneratedResultsView({
   const isBusy = regeneratingTarget !== null;
   const isMusic = releaseType === 'music';
   const activeSelectedTitle = getSelectedTitle(result, selectedTitleIndex);
-  const isSelectedTitleEmpty = activeSelectedTitle.length === 0;
-  const isSelectedTitleTooLong = activeSelectedTitle.length > TITLE_HARD_LIMIT;
+  const heroTitleStatus = getTitleLengthStatus(activeSelectedTitle);
+  const isSelectedTitleEmpty = heroTitleStatus.isEmpty;
+  const isSelectedTitleTooLong = heroTitleStatus.isOverHardLimit;
   const canExportTitle = !isSelectedTitleEmpty && !isSelectedTitleTooLong;
   const recommendedIndex = result.titleSuggestions.findIndex(
     (item) =>
@@ -264,7 +267,7 @@ export function GeneratedResultsView({
   const exportBlockedReason = isSelectedTitleEmpty
     ? 'Enter an export title or select another option before copying or exporting.'
     : isSelectedTitleTooLong
-      ? `Export title exceeds YouTube's ${TITLE_HARD_LIMIT}-character limit (${activeSelectedTitle.length}/${TITLE_HARD_LIMIT}). Shorten it before exporting.`
+      ? `Export title exceeds YouTube's ${TITLE_HARD_LIMIT}-character limit (${heroTitleStatus.count}/${TITLE_HARD_LIMIT}). Shorten it before exporting.`
       : '';
 
   const handleCopyAll = async () => {
@@ -326,8 +329,8 @@ export function GeneratedResultsView({
   return (
     <article className="studio-stage-enter rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       {/* Compact Editorial Document Bar */}
-      <header className="flex items-center justify-between gap-2.5 border-b border-[var(--border-subtle)] px-5 py-3.5 sm:px-10 sm:py-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-subtle)] px-5 py-3.5 sm:px-10 sm:py-4">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Badge variant={isMusic ? 'music' : 'film'}>
             {isMusic ? (
               <Music2 className="h-3 w-3" aria-hidden="true" />
@@ -357,7 +360,7 @@ export function GeneratedResultsView({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <a
             href="#section-youtube-preview"
             onClick={(event) => {
@@ -374,14 +377,14 @@ export function GeneratedResultsView({
                 block: 'start',
               });
             }}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-[4px] px-2.5 text-[12px] font-medium text-[var(--accent-primary)] transition-colors duration-150 hover:bg-[var(--accent-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-[4px] px-2.5 text-[12px] font-medium text-[var(--accent-primary)] transition-colors duration-150 hover:bg-[var(--accent-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] sm:min-h-[34px]"
           >
             <span className="hidden sm:inline">View YouTube Preview</span>
-            <span className="sm:hidden">Preview</span>
+            <span className="sm:hidden">YouTube Preview</span>
             <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
           {isBusy && onCancel ? (
-            <Button variant="secondary" icon={X} onClick={onCancel} className="h-[36px] px-2.5 text-[12px]">
+            <Button variant="secondary" icon={X} onClick={onCancel} className="h-[40px] px-3 text-[12px] sm:h-[34px]">
               Cancel
             </Button>
           ) : null}
@@ -390,10 +393,9 @@ export function GeneratedResultsView({
             icon={RotateCw}
             disabled={isBusy}
             onClick={onRegenerateAll}
-            className="h-[36px] px-2 text-[12px] lg:hidden"
+            className="h-[40px] px-2.5 text-[12px] lg:hidden sm:h-[34px]"
           >
-            <span className="sm:hidden">Regenerate</span>
-            <span className="hidden sm:inline">Regenerate All</span>
+            Regenerate All
           </Button>
         </div>
       </header>
@@ -402,6 +404,7 @@ export function GeneratedResultsView({
         {error ? (
           <div className="mb-8">
             <ErrorState
+              code={error.code}
               title={error.title}
               message={error.message}
               retryable={Boolean(error.retryable)}
@@ -434,11 +437,11 @@ export function GeneratedResultsView({
 
             <div className="rounded-r-[4px] border-l-[3px] border-l-[var(--accent-primary)] bg-[var(--accent-light)]/45 py-4 pl-4 pr-4 sm:py-5 sm:pl-6 sm:pr-5">
               {isSelectedTitleEmpty ? (
-                <h2 className="studio-display text-[26px] font-normal italic leading-[1.2] text-[var(--text-muted)] sm:text-[32px]">
+                <h2 className="studio-display text-[24px] font-normal italic leading-[1.2] text-[var(--text-muted)] [text-wrap:balance] sm:text-[30px]">
                   Enter or select an export title below
                 </h2>
               ) : (
-                <h2 className="studio-display text-[30px] font-normal leading-[1.1] tracking-[-0.008em] text-[var(--text-primary)] [overflow-wrap:anywhere] sm:text-[38px]">
+                <h2 className="studio-display text-[28px] font-medium leading-[1.16] tracking-[-0.015em] text-[var(--text-primary)] [overflow-wrap:anywhere] [text-wrap:balance] sm:text-[34px]">
                   {activeSelectedTitle}
                 </h2>
               )}
@@ -446,22 +449,24 @@ export function GeneratedResultsView({
               <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <MonoMeta
                   className={
-                    isSelectedTitleTooLong
+                    heroTitleStatus.tone === 'error'
                       ? 'font-medium text-[var(--status-error)]'
-                      : activeSelectedTitle.length > TITLE_SOFT_LIMIT
+                      : heroTitleStatus.tone === 'warning'
                         ? 'font-medium text-[var(--status-warning)]'
                         : 'text-[var(--text-muted)]'
                   }
                 >
-                  {activeSelectedTitle.length} / {TITLE_HARD_LIMIT} characters
+                  {heroTitleStatus.label}
                 </MonoMeta>
-                {isSelectedTitleTooLong ? (
-                  <span className="text-[12px] font-medium text-[var(--status-error)]">
-                    Exceeds YouTube&apos;s {TITLE_HARD_LIMIT}-char limit — shorten before exporting
-                  </span>
-                ) : activeSelectedTitle.length > TITLE_SOFT_LIMIT ? (
-                  <span className="text-[12px] text-[var(--status-warning)]">
-                    May truncate past {TITLE_SOFT_LIMIT} chars in search results
+                {heroTitleStatus.hint ? (
+                  <span
+                    className={`text-[12px] font-medium ${
+                      heroTitleStatus.isOverHardLimit
+                        ? 'text-[var(--status-error)]'
+                        : 'text-[var(--status-warning)]'
+                    }`}
+                  >
+                    {heroTitleStatus.hint}
                   </span>
                 ) : null}
               </div>
@@ -484,23 +489,26 @@ export function GeneratedResultsView({
             aria-labelledby="section-title-ideas"
             className="border-t border-[var(--border-subtle)] pt-9"
           >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
                 <SectionHeading id="section-title-ideas">Five title strategies</SectionHeading>
-                <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-                  Compare five distinct discovery angles, edit inline, and choose your Export Title
-                  (search truncates near {TITLE_SOFT_LIMIT} chars; hard limit {TITLE_HARD_LIMIT}).
+                <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
+                  Compare five distinct discovery angles, edit inline, and choose one as your
+                  Export Title (search truncates near {TITLE_SOFT_LIMIT} characters; limit{' '}
+                  {TITLE_HARD_LIMIT}).
                 </p>
               </div>
-              <Button
-                variant="ghost"
-                icon={RotateCw}
-                disabled={isBusy}
-                onClick={() => onRegenerateSection('titles')}
-                className="shrink-0"
-              >
-                {regeneratingTarget === 'titles' ? 'Regenerating...' : 'Regenerate'}
-              </Button>
+              <div className="flex shrink-0 items-center">
+                <Button
+                  variant="secondary"
+                  icon={RotateCw}
+                  disabled={isBusy}
+                  onClick={() => onRegenerateSection('titles')}
+                  className="h-[40px] px-3 text-[12.5px] sm:h-[34px]"
+                >
+                  {regeneratingTarget === 'titles' ? 'Regenerating Titles...' : 'Regenerate Titles'}
+                </Button>
+              </div>
             </div>
 
             <div
@@ -525,11 +533,12 @@ export function GeneratedResultsView({
                 const rationaleText = isAiPick
                   ? result.recommendationReason || detail?.rationale || ''
                   : detail?.rationale || '';
-                const charCount = title.length;
+                const rowStatus = getTitleLengthStatus(title);
+                const charCount = rowStatus.count;
                 const countTone =
-                  charCount > TITLE_HARD_LIMIT
+                  rowStatus.tone === 'error'
                     ? 'font-medium text-[var(--status-error)]'
-                    : charCount > TITLE_SOFT_LIMIT
+                    : rowStatus.tone === 'warning'
                       ? 'font-medium text-[var(--status-warning)]'
                       : 'text-[var(--text-muted)]';
                 const meterPercent = Math.min(
@@ -540,7 +549,7 @@ export function GeneratedResultsView({
                 return (
                   <div
                     key={`title-slot-${index}`}
-                    className={`flex flex-col gap-2 px-3 py-3.5 transition-colors duration-150 sm:px-4 sm:py-4 ${
+                    className={`flex flex-col gap-2.5 px-3 py-3.5 transition-colors duration-150 sm:px-4 sm:py-4 ${
                       isSelected
                         ? 'border-l-[3px] border-l-[var(--accent-primary)] bg-[var(--accent-light)]/70'
                         : 'hover:bg-[var(--bg-input)]'
@@ -552,25 +561,30 @@ export function GeneratedResultsView({
                           type="button"
                           role="radio"
                           aria-checked={isSelected}
-                          aria-label={`Use option ${index + 1} (${strategyLabel}) as export title`}
+                          aria-label={`Select option ${index + 1} (${strategyLabel}) as export title`}
                           disabled={isBusy}
                           onClick={() => onSelectTitle(index)}
-                          className="inline-flex h-10 w-10 -ml-2 shrink-0 items-center justify-center rounded-full sm:h-7 sm:w-7 sm:ml-0"
+                          className={`inline-flex min-h-[40px] items-center gap-2 rounded-[4px] border px-2.5 text-[12px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[30px] ${
+                            isSelected
+                              ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                              : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]'
+                          }`}
                         >
                           <span
-                            className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border transition-colors duration-150 ${
+                            className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
                               isSelected
-                                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]'
-                                : 'border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)]'
+                                ? 'border-white bg-white'
+                                : 'border-[var(--border-strong)] bg-transparent'
                             }`}
+                            aria-hidden="true"
                           >
                             <span
-                              className={`h-2 w-2 rounded-full bg-white transition-transform duration-150 ${
-                                isSelected ? 'scale-100' : 'scale-0'
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                isSelected ? 'bg-[var(--accent-primary)]' : 'bg-transparent'
                               }`}
-                              aria-hidden="true"
                             />
                           </span>
+                          <span>{isSelected ? 'Active for export' : 'Select for export'}</span>
                         </button>
 
                         <MonoMeta
@@ -587,28 +601,13 @@ export function GeneratedResultsView({
                         {isAiPick ? <Badge variant="accent">AI Pick</Badge> : null}
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {isSelected ? (
-                          <span className="inline-flex items-center rounded-[3px] bg-[var(--accent-primary)] px-2 py-0.5 text-[11px] font-medium text-white">
-                            Active for export
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => onSelectTitle(index)}
-                            className="inline-flex min-h-[36px] items-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[12px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-45 sm:min-h-[28px]"
-                          >
-                            Use as export title
-                          </button>
-                        )}
-
+                      <div className="flex shrink-0 items-center gap-1">
                         <IconButton
                           icon={Pencil}
                           label={`Edit title ${index + 1}`}
                           disabled={isBusy}
                           onClick={() => focusTitleEditor(index)}
-                          className="h-[36px] w-[36px] sm:h-[30px] sm:w-[30px]"
+                          className="h-[40px] w-[40px] sm:h-[30px] sm:w-[30px]"
                         />
                         <CopyActionButton
                           text={title}
@@ -619,7 +618,7 @@ export function GeneratedResultsView({
                       </div>
                     </div>
 
-                    <div className="pl-0 sm:pl-9">
+                    <div className="pl-0 sm:pl-1">
                       <AutoWrapTitleInput
                         inputRef={(el) => {
                           titleInputRefs.current[index] = el;
@@ -631,7 +630,7 @@ export function GeneratedResultsView({
                       />
 
                       {rationaleText ? (
-                        <p className="mt-1 px-2 text-[13px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                        <p className="mt-1 px-2 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere] sm:text-[14px]">
                           {rationaleText}
                         </p>
                       ) : null}
@@ -640,9 +639,9 @@ export function GeneratedResultsView({
                         <div className="relative h-1 w-24 overflow-hidden rounded-full bg-[var(--border-subtle)]">
                           <div
                             className={`h-full transition-all duration-150 ${
-                              charCount > TITLE_HARD_LIMIT
+                              rowStatus.isOverHardLimit
                                 ? 'bg-[var(--status-error)]'
-                                : charCount > TITLE_SOFT_LIMIT
+                                : rowStatus.isOverSoftLimit
                                   ? 'bg-[var(--status-warning)]'
                                   : 'bg-[var(--accent-primary)]'
                             }`}
@@ -655,16 +654,16 @@ export function GeneratedResultsView({
                             style={{ left: '70%' }}
                           />
                         </div>
-                        <MonoMeta className={countTone}>
-                          {charCount} / {TITLE_HARD_LIMIT} characters
-                        </MonoMeta>
-                        {charCount > TITLE_HARD_LIMIT ? (
-                          <span className="text-[11.5px] font-medium text-[var(--status-error)]">
-                            Too long for YouTube export
-                          </span>
-                        ) : charCount > TITLE_SOFT_LIMIT ? (
-                          <span className="text-[11.5px] text-[var(--status-warning)]">
-                            Truncates past {TITLE_SOFT_LIMIT} in Search
+                        <MonoMeta className={countTone}>{rowStatus.label}</MonoMeta>
+                        {rowStatus.hint ? (
+                          <span
+                            className={`text-[12px] font-medium ${
+                              rowStatus.isOverHardLimit
+                                ? 'text-[var(--status-error)]'
+                                : 'text-[var(--status-warning)]'
+                            }`}
+                          >
+                            {rowStatus.hint}
                           </span>
                         ) : null}
                       </div>
@@ -695,7 +694,7 @@ export function GeneratedResultsView({
             aria-labelledby="section-youtube-description"
             className="border-t border-[var(--border-subtle)] pt-9"
           >
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <SectionHeading id="section-youtube-description">
                   YouTube description
@@ -704,14 +703,16 @@ export function GeneratedResultsView({
                   {descLength} / 5,000 characters · Hook {foldCount}/140
                 </MonoMeta>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <Button
                   variant="ghost"
                   icon={RotateCw}
                   disabled={isBusy}
                   onClick={() => onRegenerateSection('description')}
                 >
-                  {regeneratingTarget === 'description' ? 'Regenerating...' : 'Regenerate'}
+                  {regeneratingTarget === 'description'
+                    ? 'Regenerating Description...'
+                    : 'Regenerate Description'}
                 </Button>
                 <CopyActionButton
                   text={result.description}
@@ -737,21 +738,23 @@ export function GeneratedResultsView({
             aria-labelledby="section-hashtags"
             className="border-t border-[var(--border-subtle)] pt-9"
           >
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex items-baseline gap-3">
                 <SectionHeading id="section-hashtags">Hashtags</SectionHeading>
                 <MonoMeta tone="muted">
                   {result.hashtags.length} / {MAX_USER_HASHTAGS} tags
                 </MonoMeta>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <Button
                   variant="ghost"
                   icon={RotateCw}
                   disabled={isBusy}
                   onClick={() => onRegenerateSection('hashtags')}
                 >
-                  {regeneratingTarget === 'hashtags' ? 'Regenerating...' : 'Regenerate'}
+                  {regeneratingTarget === 'hashtags'
+                    ? 'Regenerating Hashtags...'
+                    : 'Regenerate Hashtags'}
                 </Button>
                 <CopyActionButton
                   text={result.hashtags.join(' ')}
@@ -836,6 +839,7 @@ export function GeneratedResultsView({
 
           {/* E. YOUTUBE RELEASE PREVIEW */}
           <YouTubePreview
+            brief={brief}
             selectedTitle={result.titleSuggestions[selectedTitleIndex] ?? ''}
             recommendedTitle={result.recommendedTitle}
             description={result.description}

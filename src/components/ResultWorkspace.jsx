@@ -5,6 +5,7 @@ import { LoadingState } from './LoadingState.jsx';
 
 export function ResultWorkspace({
   status = 'idle',
+  brief = null,
   sheetNumber = null,
   releaseTitle = '',
   releaseType = 'music',
@@ -35,6 +36,7 @@ export function ResultWorkspace({
   if (status === 'error' && error && !generatedResult) {
     return (
       <ErrorState
+        code={error.code}
         title={error.title || 'Generation Failed'}
         message={error.message}
         retryable={Boolean(error.retryable)}
@@ -47,6 +49,7 @@ export function ResultWorkspace({
     return (
       <GeneratedResultsView
         result={generatedResult}
+        brief={brief}
         sheetNumber={sheetNumber}
         releaseTitle={releaseTitle}
         releaseType={releaseType}

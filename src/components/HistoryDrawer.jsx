@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowUpRight,
   Clapperboard,
   Music2,
   Plus,
@@ -153,7 +154,7 @@ export function HistoryDrawer({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-3">
             {sessions.length > 0 && !confirmingClearAll ? (
               <Button
                 ref={clearAllButtonRef}
@@ -162,7 +163,7 @@ export function HistoryDrawer({
                   setConfirmDeleteId(null);
                   setConfirmingClearAll(true);
                 }}
-                className="h-[36px] px-2.5 text-[12px]"
+                className="h-[44px] px-3 text-[12px] sm:h-[34px]"
               >
                 Clear All
               </Button>
@@ -173,7 +174,7 @@ export function HistoryDrawer({
               icon={X}
               label="Close history drawer"
               onClick={onClose}
-              className="h-[40px] w-[40px] sm:h-[34px] sm:w-[34px]"
+              className="h-[44px] w-[44px] sm:h-[34px] sm:w-[34px]"
             />
           </div>
         </div>
@@ -182,12 +183,17 @@ export function HistoryDrawer({
           <div
             role="region"
             aria-label="Confirm clear history"
-            className="flex items-center justify-between gap-2 border-b border-[var(--status-error-border)] bg-[var(--status-error-tint)] px-5 py-3"
+            className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--status-error-border)] bg-[var(--status-error-tint)] px-5 py-3.5"
           >
-            <span className="text-[12px] font-medium text-[var(--status-error)]">
-              Delete all {sessions.length} saved releases?
-            </span>
-            <div className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[12.5px] font-semibold text-[var(--status-error)]">
+                Clear all {sessions.length} saved {sessions.length === 1 ? 'release' : 'releases'}?
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-[var(--text-secondary)]">
+                Removes local archive entries (you can undo right after clearing).
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
               <Button
                 variant="danger"
                 onClick={() => {
@@ -195,15 +201,15 @@ export function HistoryDrawer({
                   setConfirmingClearAll(false);
                   onClearAll();
                 }}
-                className="h-[36px] px-2.5 text-[12px] sm:h-[30px]"
+                className="h-[44px] px-3 text-[12px] sm:h-[32px]"
               >
-                Confirm
+                Clear Archive
               </Button>
               <Button
                 ref={clearCancelButtonRef}
-                variant="ghost"
+                variant="secondary"
                 onClick={cancelClearAll}
-                className="h-[36px] px-2.5 text-[12px] sm:h-[30px]"
+                className="h-[44px] px-3 text-[12px] sm:h-[32px]"
               >
                 Cancel
               </Button>
@@ -293,12 +299,16 @@ export function HistoryDrawer({
                         <MonoMeta tone="muted" className="text-[11px] uppercase tracking-[0.05em]">
                           {sheetLabel}
                         </MonoMeta>
-                        <MonoMeta
-                          tone={isActive ? 'accent' : 'muted'}
-                          className="text-[11px]"
-                        >
-                          {isActive ? 'Open' : 'Saved'}
-                        </MonoMeta>
+                        {isActive ? (
+                          <span className="studio-mono inline-flex items-center rounded-[3px] border border-[var(--accent-border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--accent-primary)]">
+                            Active
+                          </span>
+                        ) : (
+                          <span className="studio-mono inline-flex items-center gap-1 rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] transition-colors group-hover:border-[var(--accent-primary)] group-hover:text-[var(--accent-primary)]">
+                            <span>Open</span>
+                            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                          </span>
+                        )}
                       </div>
 
                       <p
@@ -308,6 +318,12 @@ export function HistoryDrawer({
                       >
                         {session.brief.title}
                       </p>
+
+                      {session.brief.creator?.trim() ? (
+                        <p className="mt-0.5 truncate text-[12.5px] font-medium text-[var(--text-secondary)]">
+                          {session.brief.creator.trim()}
+                        </p>
+                      ) : null}
 
                       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                         <Badge variant={isMusic ? 'music' : 'film'}>
@@ -351,7 +367,7 @@ export function HistoryDrawer({
                           setConfirmingClearAll(false);
                           setConfirmDeleteId(session.id);
                         }}
-                        className="h-[40px] w-[40px] opacity-85 sm:h-[32px] sm:w-[32px] sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100"
+                        className="h-[44px] w-[44px] opacity-90 sm:h-[32px] sm:w-[32px] sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100"
                       />
                     ) : null}
                   </div>
@@ -360,12 +376,12 @@ export function HistoryDrawer({
                     <div
                       role="region"
                       aria-label={`Confirm delete ${session.brief.title}`}
-                      className="mt-1.5 flex items-center justify-between gap-2 rounded-[4px] border border-[var(--status-error-border)] bg-[var(--status-error-tint)] px-3 py-2"
+                      className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[var(--status-error-border)] bg-[var(--status-error-tint)] px-3 py-2.5"
                     >
                       <span className="text-[12px] font-medium text-[var(--status-error)]">
                         Delete release sheet?
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <Button
                           variant="danger"
                           onClick={() => {
@@ -373,15 +389,15 @@ export function HistoryDrawer({
                             setConfirmDeleteId(null);
                             onDeleteSession(session.id);
                           }}
-                          className="h-[36px] px-2.5 text-[12px] sm:h-[28px]"
+                          className="h-[44px] px-3 text-[12px] sm:h-[30px]"
                         >
                           Delete
                         </Button>
                         <Button
                           ref={deleteCancelButtonRef}
-                          variant="ghost"
+                          variant="secondary"
                           onClick={cancelDeleteItem}
-                          className="h-[36px] px-2.5 text-[12px] sm:h-[28px]"
+                          className="h-[44px] px-3 text-[12px] sm:h-[30px]"
                         >
                           Cancel
                         </Button>
