@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 const CONTROL_BASE =
-  'w-full rounded-[8px] bg-[var(--bg-surface)] border text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:outline-none focus:border-[var(--accent-primary)] focus:shadow-[var(--focus-ring-shadow)] disabled:cursor-not-allowed disabled:bg-[var(--bg-secondary)] disabled:opacity-60';
+  'w-full rounded-[8px] bg-[var(--bg-input)] border text-[15px] sm:text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:outline-none focus:bg-[var(--bg-surface)] focus:border-[var(--accent-primary)] focus:shadow-[var(--focus-ring-shadow)] disabled:cursor-not-allowed disabled:bg-[var(--bg-secondary)] disabled:text-[var(--text-disabled)]';
 
 function FieldShell({
   id,

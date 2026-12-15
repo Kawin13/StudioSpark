@@ -44,6 +44,7 @@ export function ResultWorkspace({
     return (
       <GeneratedResultsView
         result={generatedResult}
+        releaseTitle={releaseTitle}
         releaseType={releaseType}
         selectedTitleIndex={selectedTitleIndex}
         regeneratingTarget={regeneratingTarget}

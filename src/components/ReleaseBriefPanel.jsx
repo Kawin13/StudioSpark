@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Film, Music, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Clapperboard,
+  Music2,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import {
   CUSTOM_CATEGORY_VALUE,
   FIELD_LIMITS,
@@ -12,13 +19,13 @@ import {
 } from '../utils/briefWorkflow.js';
 import { Badge } from './ui/Badge.jsx';
 import { Button } from './ui/Button.jsx';
-import { Card } from './ui/Card.jsx';
 import { InputField, SelectField, TextareaField } from './ui/InputField.jsx';
 import { SegmentedControl } from './ui/SegmentedControl.jsx';
+import { BodyText, DisplayHeading } from './ui/Typography.jsx';
 
 const RELEASE_TYPE_OPTIONS = [
-  { value: 'music', label: 'Music', icon: Music },
-  { value: 'film', label: 'Film', icon: Film },
+  { value: 'music', label: 'Music', icon: Music2 },
+  { value: 'film', label: 'Film', icon: Clapperboard },
 ];
 
 export function ReleaseBriefPanel({
@@ -60,26 +67,38 @@ export function ReleaseBriefPanel({
   };
 
   return (
-    <Card
-      eyebrow="Step 1"
-      title="Release Brief"
-      className="sm:p-7"
-      actions={
-        <div className="flex items-center gap-2">
+    <section
+      aria-labelledby="brief-heading"
+      className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sheet)] sm:p-7"
+    >
+      <header className="mb-6 border-b border-[var(--border-subtle)] pb-5">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="min-w-0">
+            <DisplayHeading
+              id="brief-heading"
+              as="h1"
+              className="text-[28px] leading-[1.14] sm:text-[31px]"
+            >
+              Create your next release
+            </DisplayHeading>
+            <BodyText className="mt-2 text-[14px] leading-[21px]">
+              Give us the details. We&apos;ll turn your release into YouTube-ready content.
+            </BodyText>
+          </div>
           {isDirty ? (
             <Button
               variant="ghost"
               icon={RotateCcw}
               onClick={onReset}
               disabled={isSubmitting}
-              className="h-[34px] px-2.5 text-[12px]"
+              className="h-[34px] shrink-0 px-2 text-[12px]"
             >
               Reset
             </Button>
           ) : null}
         </div>
-      }
-    >
+      </header>
+
       <form
         ref={formRef}
         onSubmit={handleSubmit}
@@ -90,7 +109,7 @@ export function ReleaseBriefPanel({
       >
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium leading-4 text-[var(--text-primary)]">
-            Release Type
+            Release type
             <span className="ml-0.5 text-[var(--accent-primary)]" aria-hidden="true">
               *
             </span>
@@ -115,7 +134,7 @@ export function ReleaseBriefPanel({
         </div>
 
         <InputField
-          label="Release Title"
+          label="Release title"
           name="title"
           required
           disabled={isSubmitting}
@@ -128,45 +147,29 @@ export function ReleaseBriefPanel({
           }
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <SelectField
-            label="Genre / Category"
-            name="genre"
-            required
-            disabled={isSubmitting}
-            value={brief.genre}
-            error={fieldErrors.genre}
-            placeholder={isMusic ? 'Select music genre' : 'Select film category'}
-            onChange={(event) => onFieldChange('genre', event.target.value)}
-          >
-            {categories.map((category) => (
-              <option key={category} value={category} className="bg-[var(--bg-surface)]">
-                {category}
-              </option>
-            ))}
-            <option value={CUSTOM_CATEGORY_VALUE} className="bg-[var(--bg-surface)]">
-              Other (Specify)
+        <SelectField
+          label="Genre or category"
+          name="genre"
+          required
+          disabled={isSubmitting}
+          value={brief.genre}
+          error={fieldErrors.genre}
+          placeholder={isMusic ? 'Select music genre' : 'Select film category'}
+          onChange={(event) => onFieldChange('genre', event.target.value)}
+        >
+          {categories.map((category) => (
+            <option key={category} value={category} className="bg-[var(--bg-surface)]">
+              {category}
             </option>
-          </SelectField>
-
-          <InputField
-            label="Mood"
-            name="mood"
-            required
-            disabled={isSubmitting}
-            maxLength={FIELD_LIMITS.mood.max}
-            value={brief.mood}
-            error={fieldErrors.mood}
-            onChange={(event) => onFieldChange('mood', event.target.value)}
-            placeholder={
-              isMusic ? 'e.g., Nocturnal, driving' : 'e.g., Tense, atmospheric'
-            }
-          />
-        </div>
+          ))}
+          <option value={CUSTOM_CATEGORY_VALUE} className="bg-[var(--bg-surface)]">
+            Other (Specify)
+          </option>
+        </SelectField>
 
         {brief.genre === CUSTOM_CATEGORY_VALUE ? (
           <InputField
-            label="Custom Genre / Category"
+            label="Custom genre or category"
             name="customGenre"
             required
             disabled={isSubmitting}
@@ -179,7 +182,23 @@ export function ReleaseBriefPanel({
         ) : null}
 
         <InputField
-          label="Target Audience"
+          label="Mood or tone"
+          name="mood"
+          required
+          disabled={isSubmitting}
+          maxLength={FIELD_LIMITS.mood.max}
+          value={brief.mood}
+          error={fieldErrors.mood}
+          onChange={(event) => onFieldChange('mood', event.target.value)}
+          placeholder={
+            isMusic
+              ? 'e.g., Nocturnal, driving, atmospheric'
+              : 'e.g., Tense, melancholic, atmospheric'
+          }
+        />
+
+        <InputField
+          label="Target audience"
           name="targetAudience"
           required
           disabled={isSubmitting}
@@ -190,11 +209,23 @@ export function ReleaseBriefPanel({
           placeholder={
             isMusic
               ? 'e.g., Late-night electronic & soundtrack listeners'
-              : 'e.g., Independent cinema & thriller audiences'
+              : 'e.g., Indie cinema viewers and festival audiences'
           }
         />
 
-        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+        <InputField
+          label="Language"
+          name="language"
+          optionalLabel
+          disabled={isSubmitting}
+          maxLength={FIELD_LIMITS.language.max}
+          value={brief.language}
+          error={fieldErrors.language}
+          onChange={(event) => onFieldChange('language', event.target.value)}
+          placeholder="e.g., English (default)"
+        />
+
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)]">
           <button
             type="button"
             aria-expanded={showOptional}
@@ -205,14 +236,14 @@ export function ReleaseBriefPanel({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[13px] font-medium text-[var(--text-primary)]">
-                  Optional Creative Details
+                  Optional creative details
                 </span>
                 {optionalCount > 0 ? (
                   <Badge variant="accent">{optionalCount} added</Badge>
                 ) : null}
               </div>
               <p className="mt-0.5 truncate text-[12px] text-[var(--text-secondary)]">
-                {isMusic ? 'Artist' : 'Director'}, context, language, direction, keywords, CTA
+                {isMusic ? 'Artist or label' : 'Director or studio'}, context, direction, keywords, CTA
               </p>
             </div>
             {showOptional ? (
@@ -225,35 +256,22 @@ export function ReleaseBriefPanel({
           {showOptional ? (
             <div
               id="optional-creative-details"
-              className="flex flex-col gap-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 rounded-b-[8px]"
+              className="flex flex-col gap-3.5 rounded-b-[8px] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
             >
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <InputField
-                  label={isMusic ? 'Artist or Label' : 'Director or Studio'}
-                  name="creator"
-                  optionalLabel
-                  disabled={isSubmitting}
-                  maxLength={FIELD_LIMITS.creator.max}
-                  value={brief.creator}
-                  error={fieldErrors.creator}
-                  onChange={(event) => onFieldChange('creator', event.target.value)}
-                  placeholder={isMusic ? 'e.g., Kaelen Vance' : 'e.g., Mira Solis'}
-                />
-                <InputField
-                  label="Language"
-                  name="language"
-                  optionalLabel
-                  disabled={isSubmitting}
-                  maxLength={FIELD_LIMITS.language.max}
-                  value={brief.language}
-                  error={fieldErrors.language}
-                  onChange={(event) => onFieldChange('language', event.target.value)}
-                  placeholder="e.g., English"
-                />
-              </div>
+              <InputField
+                label={isMusic ? 'Artist or label' : 'Director or studio'}
+                name="creator"
+                optionalLabel
+                disabled={isSubmitting}
+                maxLength={FIELD_LIMITS.creator.max}
+                value={brief.creator}
+                error={fieldErrors.creator}
+                onChange={(event) => onFieldChange('creator', event.target.value)}
+                placeholder={isMusic ? 'e.g., Kaelen Vance' : 'e.g., Mira Solis'}
+              />
 
               <InputField
-                label="Release Context"
+                label="Release context"
                 name="releaseContext"
                 optionalLabel
                 disabled={isSubmitting}
@@ -269,7 +287,7 @@ export function ReleaseBriefPanel({
               />
 
               <TextareaField
-                label="Creative Direction"
+                label="Creative direction"
                 name="creativeDirection"
                 optionalLabel
                 rows={2}
@@ -308,7 +326,7 @@ export function ReleaseBriefPanel({
               />
 
               <InputField
-                label="Call to Action"
+                label="Call to action"
                 name="callToAction"
                 optionalLabel
                 disabled={isSubmitting}
@@ -342,11 +360,11 @@ export function ReleaseBriefPanel({
           </Button>
           <p className="text-center text-[12px] text-[var(--text-secondary)]">
             {isSubmitting
-              ? 'Connecting with Gemini studio endpoint...'
-              : 'Produces 5 titles, recommendation, description & hashtags'}
+              ? 'Connecting to StudioSpark AI...'
+              : 'Generates 5 title ideas, top recommendation, description & hashtags'}
           </p>
         </div>
       </form>
-    </Card>
+    </section>
   );
 }

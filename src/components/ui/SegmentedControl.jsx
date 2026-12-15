@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { Check } from 'lucide-react';
 
 export function SegmentedControl({
   options,
@@ -57,10 +58,10 @@ export function SegmentedControl({
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={
               isChoiceCards
-                ? `flex h-[48px] items-center justify-between gap-2 rounded-[8px] border px-3.5 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
+                ? `flex h-[50px] items-center justify-between gap-2.5 rounded-[8px] border px-3.5 text-left transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${
                     isActive
-                      ? 'border-[var(--accent-primary)] bg-[var(--accent-light)] text-[var(--text-primary)]'
-                      : 'border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-light)] text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--accent-primary)]'
+                      : 'border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
                   }`
                 : `inline-flex items-center justify-center gap-2 rounded-[7px] border text-[13px] font-medium leading-none transition-colors duration-150 ${
                     isActive
@@ -69,7 +70,7 @@ export function SegmentedControl({
                   }`
             }
           >
-            <span className="flex items-center gap-2">
+            <span className="flex min-w-0 items-center gap-2.5">
               {Icon ? (
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
@@ -78,16 +79,26 @@ export function SegmentedControl({
                   aria-hidden="true"
                 />
               ) : null}
-              <span className="text-[14px] font-medium">{option.label}</span>
+              <span
+                className={`truncate text-[14px] ${
+                  isActive ? 'font-semibold text-[var(--text-primary)]' : 'font-medium'
+                }`}
+              >
+                {option.label}
+              </span>
             </span>
 
             {isChoiceCards ? (
               <span
-                className={`h-2 w-2 rounded-full transition-colors duration-150 ${
-                  isActive ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-strong)]'
+                className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
+                  isActive
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                    : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
                 }`}
                 aria-hidden="true"
-              />
+              >
+                {isActive ? <Check className="h-3 w-3 stroke-[2.75]" /> : null}
+              </span>
             ) : option.dot ? (
               <span
                 className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]"

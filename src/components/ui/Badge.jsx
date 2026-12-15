@@ -3,6 +3,8 @@ const VARIANT_CLASSES = {
     'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
   accent:
     'bg-[var(--accent-light)] text-[var(--accent-primary)] border-[var(--accent-border)]',
+  violet:
+    'bg-[var(--accent-light)] text-[var(--accent-primary)] border-[var(--accent-border)]',
   music:
     'bg-[var(--accent-light)] text-[var(--accent-primary)] border-[var(--accent-border)]',
   film:

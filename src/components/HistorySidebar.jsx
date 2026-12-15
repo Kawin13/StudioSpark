@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Clock, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Clapperboard,
+  History,
+  Music2,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { formatFullDateTime, formatSessionTimestamp } from '../utils/dateFormat.js';
 import { Badge } from './ui/Badge.jsx';
 import { Button } from './ui/Button.jsx';
@@ -10,6 +19,7 @@ function HistoryRailContent({
   sessions = [],
   activeSessionId = null,
   storageWarning = null,
+  onNewBrief,
   onSelectSession,
   onDeleteSession,
   onClearAll,
@@ -90,28 +100,20 @@ function HistoryRailContent({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3.5">
-        <div className="flex items-center gap-2">
-          <span className="text-[13px] font-semibold text-[var(--text-primary)]">
-            Saved Releases
-          </span>
-          <Badge variant="neutral">{sessions.length}</Badge>
-        </div>
-
-        <div className="flex items-center gap-1">
-          {sessions.length > 0 && !confirmingClearAll ? (
-            <Button
-              ref={clearAllButtonRef}
-              variant="ghost"
-              onClick={() => {
-                setConfirmDeleteId(null);
-                setConfirmingClearAll(true);
-              }}
-              className="h-[36px] px-2.5 text-[12px] sm:h-[28px] sm:px-2"
+      {/* Brand + New Brief studio rail top */}
+      <div className="flex flex-col gap-3.5 border-b border-[var(--border-subtle)] px-4 py-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[var(--accent-primary)] text-white"
+              aria-hidden="true"
             >
-              Clear All
-            </Button>
-          ) : null}
+              <Sparkles className="h-3.5 w-3.5" />
+            </span>
+            <span className="studio-display truncate text-[25px] leading-none tracking-[-0.02em] text-[var(--text-primary)]">
+              StudioSpark
+            </span>
+          </div>
 
           {showCloseButton ? (
             <IconButton
@@ -122,6 +124,44 @@ function HistoryRailContent({
             />
           ) : null}
         </div>
+
+        <Button
+          variant="secondary"
+          icon={Plus}
+          fullWidth
+          onClick={() => {
+            onNewBrief?.();
+            if (showCloseButton) {
+              onClose?.();
+            }
+          }}
+          className="h-[40px] justify-center text-[13px]"
+        >
+          New Brief
+        </Button>
+      </div>
+
+      {/* History Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex items-center gap-2">
+          <History className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+          <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">History</h2>
+          <Badge variant="neutral">{sessions.length}</Badge>
+        </div>
+
+        {sessions.length > 0 && !confirmingClearAll ? (
+          <Button
+            ref={clearAllButtonRef}
+            variant="ghost"
+            onClick={() => {
+              setConfirmDeleteId(null);
+              setConfirmingClearAll(true);
+            }}
+            className="h-[34px] px-2 text-[12px] sm:h-[28px]"
+          >
+            Clear All
+          </Button>
+        ) : null}
       </div>
 
       {confirmingClearAll && sessions.length > 0 ? (
@@ -141,7 +181,7 @@ function HistoryRailContent({
                 setConfirmingClearAll(false);
                 onClearAll();
               }}
-              className="h-[36px] px-2.5 text-[12px] sm:h-[28px]"
+              className="h-[34px] px-2.5 text-[12px] sm:h-[28px]"
             >
               Confirm
             </Button>
@@ -149,7 +189,7 @@ function HistoryRailContent({
               ref={clearCancelButtonRef}
               variant="ghost"
               onClick={cancelClearAll}
-              className="h-[36px] px-2.5 text-[12px] sm:h-[28px] sm:px-2"
+              className="h-[34px] px-2.5 text-[12px] sm:h-[28px] sm:px-2"
             >
               Cancel
             </Button>
@@ -183,15 +223,15 @@ function HistoryRailContent({
       ) : null}
 
       {sessions.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 text-center">
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <Clock className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+            <History className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
           </div>
           <BodyText tone="primary" className="text-[13px] font-medium leading-[18px]">
             No saved releases yet
           </BodyText>
-          <p className="mt-1.5 max-w-[205px] text-[12px] leading-[18px] text-[var(--text-secondary)]">
-            Generated release packages are saved here automatically for quick editing.
+          <p className="mt-1.5 max-w-[196px] text-[12px] leading-[18px] text-[var(--text-secondary)]">
+            Completed packages appear here so you can reopen, edit, or export anytime.
           </p>
         </div>
       ) : (
@@ -206,9 +246,9 @@ function HistoryRailContent({
             return (
               <li
                 key={session.id}
-                className={`group rounded-[8px] border transition-colors duration-150 ${
+                className={`group relative rounded-[8px] border transition-colors duration-150 ${
                   isActive
-                    ? 'border-[var(--accent-border)] bg-[var(--bg-surface)] shadow-[0_1px_2px_rgba(32,34,31,0.05)]'
+                    ? 'border-[var(--accent-border)] border-l-[3px] border-l-[var(--accent-primary)] bg-[var(--bg-surface)] shadow-[0_1px_2px_rgba(32,34,31,0.05)]'
                     : 'border-transparent bg-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]'
                 }`}
               >
@@ -224,6 +264,11 @@ function HistoryRailContent({
                   >
                     <div className="flex items-center gap-2">
                       <Badge variant={isMusic ? 'music' : 'film'}>
+                        {isMusic ? (
+                          <Music2 className="h-2.5 w-2.5" aria-hidden="true" />
+                        ) : (
+                          <Clapperboard className="h-2.5 w-2.5" aria-hidden="true" />
+                        )}
                         {isMusic ? 'Music' : 'Film'}
                       </Badge>
                       <time
@@ -234,11 +279,17 @@ function HistoryRailContent({
                         {formatSessionTimestamp(session.updatedAt)}
                       </time>
                     </div>
-                    <p className="mt-1.5 truncate text-[13px] font-medium leading-[18px] text-[var(--text-primary)]">
+                    <p
+                      className={`mt-1.5 truncate text-[13px] leading-[18px] ${
+                        isActive
+                          ? 'font-semibold text-[var(--text-primary)]'
+                          : 'font-medium text-[var(--text-primary)]'
+                      }`}
+                    >
                       {session.brief.title}
                     </p>
                     {displayGenre ? (
-                      <MonoMeta className="mt-0.5 block truncate text-[11px]">
+                      <MonoMeta className="mt-0.5 block truncate text-[11px] text-[var(--text-secondary)]">
                         {displayGenre}
                       </MonoMeta>
                     ) : null}
@@ -281,7 +332,7 @@ function HistoryRailContent({
                           setConfirmDeleteId(null);
                           onDeleteSession(session.id);
                         }}
-                        className="h-[36px] px-2.5 text-[11px] sm:h-[26px] sm:px-2"
+                        className="h-[34px] px-2.5 text-[11px] sm:h-[26px] sm:px-2"
                       >
                         Delete
                       </Button>
@@ -289,7 +340,7 @@ function HistoryRailContent({
                         ref={deleteCancelButtonRef}
                         variant="ghost"
                         onClick={cancelDeleteItem}
-                        className="h-[36px] px-2.5 text-[11px] sm:h-[26px] sm:px-2"
+                        className="h-[34px] px-2.5 text-[11px] sm:h-[26px] sm:px-2"
                       >
                         Cancel
                       </Button>
@@ -309,6 +360,7 @@ export function HistorySidebar({
   sessions = [],
   activeSessionId = null,
   storageWarning = null,
+  onNewBrief,
   onSelectSession,
   onDeleteSession,
   onClearAll,
@@ -345,12 +397,13 @@ export function HistorySidebar({
     <>
       <aside
         aria-label="Generation history"
-        className="hidden lg:flex lg:w-[264px] lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-secondary)] xl:w-[280px]"
+        className="hidden xl:flex xl:w-[252px] xl:shrink-0 xl:flex-col xl:border-r xl:border-[var(--border-subtle)] xl:bg-[var(--bg-secondary)]"
       >
         <HistoryRailContent
           sessions={sessions}
           activeSessionId={activeSessionId}
           storageWarning={storageWarning}
+          onNewBrief={onNewBrief}
           onSelectSession={onSelectSession}
           onDeleteSession={onDeleteSession}
           onClearAll={onClearAll}
@@ -360,7 +413,7 @@ export function HistorySidebar({
 
       {isMobileOpen ? (
         <div
-          className="fixed inset-0 z-40 flex lg:hidden"
+          className="fixed inset-0 z-40 flex xl:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Generation history"
@@ -370,11 +423,12 @@ export function HistorySidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex h-full w-[min(86vw,320px)] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)] shadow-xl">
+          <aside className="relative z-10 flex h-full w-[min(86vw,310px)] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)] shadow-xl">
             <HistoryRailContent
               sessions={sessions}
               activeSessionId={activeSessionId}
               storageWarning={storageWarning}
+              onNewBrief={onNewBrief}
               onSelectSession={onSelectSession}
               onDeleteSession={onDeleteSession}
               onClearAll={onClearAll}

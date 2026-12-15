@@ -1,17 +1,18 @@
 export function DisplayHeading({ as: Tag = 'h1', children, className = '' }) {
   return (
     <Tag
-      className={`studio-display text-[32px] leading-[36px] tracking-[-0.02em] text-[var(--text-primary)] sm:text-[38px] sm:leading-[42px] ${className}`}
+      className={`studio-display text-[28px] leading-[1.12] tracking-[-0.02em] text-[var(--text-primary)] sm:text-[34px] lg:text-[36px] ${className}`}
     >
       {children}
     </Tag>
   );
 }
 
-export function SectionHeading({ as: Tag = 'h2', children, className = '' }) {
+export function SectionHeading({ as: Tag = 'h2', children, className = '', ...props }) {
   return (
     <Tag
-      className={`text-[17px] font-semibold leading-[24px] tracking-[-0.015em] text-[var(--text-primary)] ${className}`}
+      className={`text-[18px] font-semibold leading-[26px] tracking-[-0.015em] text-[var(--text-primary)] sm:text-[20px] sm:leading-[28px] ${className}`}
+      {...props}
     >
       {children}
     </Tag>
