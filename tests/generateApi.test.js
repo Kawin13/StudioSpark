@@ -320,3 +320,26 @@ test('generate handler recovers from transient 503 with bounded retry and strips
   assert.deepEqual(modelsSeen, ['gemini-3.5-flash', 'gemini-3.1-flash-lite']);
   assert.equal(res.json.data.titleSuggestions.length, 5);
 });
+
+test('generate handler maps 400 API key invalid error to non-retryable AI_AUTH_ERROR', async () => {
+  const badKeyAi = {
+    models: {
+      generateContent: async () => {
+        const err = new Error('API key not valid. Please pass a valid API key.');
+        err.status = 400;
+        throw err;
+      },
+    },
+  };
+
+  const handler = createGenerateHandler({ aiClient: badKeyAi });
+  const res = createMockRes();
+  await handler(
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: VALID_BRIEF },
+    res
+  );
+
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.json.error.code, 'AI_AUTH_ERROR');
+  assert.equal(res.json.error.retryable, false);
+});

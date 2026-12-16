@@ -61,7 +61,7 @@ export function ToastNotice({ toast, onDismiss }) {
             icon={X}
             label="Dismiss notification"
             onClick={onDismiss}
-            className="h-[34px] w-[34px] sm:h-[28px] sm:w-[28px]"
+            className="h-[44px] w-[44px] sm:h-[28px] sm:w-[28px]"
           />
         </div>
       </div>

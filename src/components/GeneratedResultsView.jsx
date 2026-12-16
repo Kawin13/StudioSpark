@@ -82,7 +82,7 @@ function CopyActionButton({
       disabled={disabled || !text}
       onClick={handleCopy}
       className={`${
-        variant === 'ghost' ? 'h-[36px] px-2.5 text-[12px] sm:h-[30px]' : ''
+        variant === 'ghost' ? 'h-[40px] px-2.5 text-[12px] sm:h-[32px]' : ''
       } ${copied ? 'text-[var(--status-success)]' : ''} ${className}`}
     >
       {copied ? 'Copied' : label}
@@ -208,12 +208,14 @@ const REGEN_LABELS = {
 export function GeneratedResultsView({
   result,
   brief = null,
+  sessionKey = 'draft',
   sheetNumber = null,
   releaseTitle = '',
   releaseType,
   creator = '',
   genre = '',
   selectedTitleIndex = 0,
+  recommendedTitleIndex = -1,
   regeneratingTarget = null,
   error = null,
   onRetry,
@@ -250,11 +252,13 @@ export function GeneratedResultsView({
   const isSelectedTitleEmpty = heroTitleStatus.isEmpty;
   const isSelectedTitleTooLong = heroTitleStatus.isOverHardLimit;
   const canExportTitle = !isSelectedTitleEmpty && !isSelectedTitleTooLong;
-  const recommendedIndex = result.titleSuggestions.findIndex(
+  const fallbackRecommendedIndex = result.titleSuggestions.findIndex(
     (item) =>
       String(item || '').trim().toLowerCase() ===
       String(result.recommendedTitle || '').trim().toLowerCase()
   );
+  const recommendedIndex =
+    recommendedTitleIndex >= 0 ? recommendedTitleIndex : fallbackRecommendedIndex;
   const matchesRecommended =
     !isSelectedTitleEmpty &&
     selectedTitleIndex === recommendedIndex &&
@@ -377,14 +381,14 @@ export function GeneratedResultsView({
                 block: 'start',
               });
             }}
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-[4px] px-2.5 text-[12px] font-medium text-[var(--accent-primary)] transition-colors duration-150 hover:bg-[var(--accent-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] sm:min-h-[34px]"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-[4px] px-2.5 text-[12px] font-medium text-[var(--accent-primary)] transition-colors duration-150 hover:bg-[var(--accent-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] sm:min-h-[34px]"
           >
             <span className="hidden sm:inline">View YouTube Preview</span>
             <span className="sm:hidden">YouTube Preview</span>
             <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
           {isBusy && onCancel ? (
-            <Button variant="secondary" icon={X} onClick={onCancel} className="h-[40px] px-3 text-[12px] sm:h-[34px]">
+            <Button variant="secondary" icon={X} onClick={onCancel} className="h-[44px] px-3 text-[12px] sm:h-[34px]">
               Cancel
             </Button>
           ) : null}
@@ -393,7 +397,7 @@ export function GeneratedResultsView({
             icon={RotateCw}
             disabled={isBusy}
             onClick={onRegenerateAll}
-            className="h-[40px] px-2.5 text-[12px] lg:hidden sm:h-[34px]"
+            className="h-[44px] px-2.5 text-[12px] lg:hidden sm:h-[34px]"
           >
             Regenerate All
           </Button>
@@ -564,7 +568,7 @@ export function GeneratedResultsView({
                           aria-label={`Select option ${index + 1} (${strategyLabel}) as export title`}
                           disabled={isBusy}
                           onClick={() => onSelectTitle(index)}
-                          className={`inline-flex min-h-[40px] items-center gap-2 rounded-[4px] border px-2.5 text-[12px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[30px] ${
+                          className={`inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border px-2.5 text-[12px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[30px] ${
                             isSelected
                               ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
                               : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]'
@@ -607,7 +611,7 @@ export function GeneratedResultsView({
                           label={`Edit title ${index + 1}`}
                           disabled={isBusy}
                           onClick={() => focusTitleEditor(index)}
-                          className="h-[40px] w-[40px] sm:h-[30px] sm:w-[30px]"
+                          className="h-[44px] w-[44px] sm:h-[30px] sm:w-[30px]"
                         />
                         <CopyActionButton
                           text={title}
@@ -790,7 +794,7 @@ export function GeneratedResultsView({
                           aria-label={`Remove ${tag}`}
                           disabled={isBusy}
                           onClick={() => onRemoveHashtag(tag)}
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-45"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-45 sm:h-6 sm:w-6"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -840,6 +844,7 @@ export function GeneratedResultsView({
           {/* E. YOUTUBE RELEASE PREVIEW */}
           <YouTubePreview
             brief={brief}
+            sessionKey={sessionKey}
             selectedTitle={result.titleSuggestions[selectedTitleIndex] ?? ''}
             recommendedTitle={result.recommendedTitle}
             description={result.description}
@@ -882,7 +887,7 @@ export function GeneratedResultsView({
               }
               copySubject="Export title"
               disabled={isBusy || isSelectedTitleEmpty}
-              className="whitespace-nowrap px-2.5 text-[13px] sm:px-3.5"
+              className="h-[44px] whitespace-nowrap px-2.5 text-[13px] sm:h-[36px] sm:px-3.5"
               onCopied={onNotifyCopied}
               onCopyError={onCopyError}
             />
@@ -891,7 +896,7 @@ export function GeneratedResultsView({
               icon={copiedAll ? Check : Copy}
               disabled={isBusy || !canExportTitle}
               onClick={handleCopyAll}
-              className="h-[40px] whitespace-nowrap px-3 text-[13px] sm:h-[36px] sm:px-4"
+              className="h-[44px] whitespace-nowrap px-3 text-[13px] sm:h-[36px] sm:px-4"
             >
               {copiedAll ? (
                 'Copied All'
@@ -907,7 +912,7 @@ export function GeneratedResultsView({
               icon={Download}
               disabled={isBusy || !canExportTitle}
               onClick={() => onExportPackage?.('md')}
-              className="whitespace-nowrap px-2.5 text-[13px] sm:px-3.5"
+              className="h-[44px] whitespace-nowrap px-2.5 text-[13px] sm:h-[36px] sm:px-3.5"
             >
               <span className="sm:hidden">Export .md</span>
               <span className="hidden sm:inline">Export Markdown</span>
@@ -917,7 +922,7 @@ export function GeneratedResultsView({
               icon={Download}
               disabled={isBusy || !canExportTitle}
               onClick={() => onExportPackage?.('txt')}
-              className="whitespace-nowrap border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[13px] sm:border-transparent sm:bg-transparent sm:px-3"
+              className="h-[44px] whitespace-nowrap border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[13px] sm:h-[36px] sm:border-transparent sm:bg-transparent sm:px-3"
             >
               <span className="sm:hidden">Export .txt</span>
               <span className="hidden sm:inline">Export text</span>

@@ -26,6 +26,7 @@ export default function App() {
     pendingRegeneration,
     generatedResult,
     selectedTitleIndex,
+    recommendedTitleIndex,
     error,
     isDirty,
     isSampleBrief,
@@ -123,6 +124,28 @@ export default function App() {
     resetBrief();
   }, [resetBrief]);
 
+  const handleNavigateHome = useCallback(() => {
+    closeMobileHistory();
+    if (isSubmitting) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (generatedResult || isEditingBrief) {
+      setIsEditingBrief(false);
+      resetBrief();
+    } else {
+      dismissError();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [
+    closeMobileHistory,
+    dismissError,
+    generatedResult,
+    isEditingBrief,
+    isSubmitting,
+    resetBrief,
+  ]);
+
   const handleCreateFirstRelease = useCallback(() => {
     setIsEditingBrief(false);
     resetBrief();
@@ -164,6 +187,7 @@ export default function App() {
         hasGeneratedResult={Boolean(generatedResult)}
         canExportSelectedTitle={canExportSelectedTitle}
         exportBlockedReason={exportBlockedReason}
+        onNavigateHome={handleNavigateHome}
         onOpenHistory={openMobileHistory}
         onNewBrief={handleNewRelease}
         onExportPackage={exportPackage}
@@ -285,6 +309,7 @@ export default function App() {
                 <ResultWorkspace
                   status={status}
                   brief={brief}
+                  sessionKey={activeSessionId || 'draft'}
                   sheetNumber={activeSheetNumber}
                   releaseTitle={brief.title}
                   releaseType={brief.releaseType}
@@ -292,6 +317,7 @@ export default function App() {
                   genre={brief.genre === '__custom__' ? brief.customGenre : brief.genre}
                   generatedResult={generatedResult}
                   selectedTitleIndex={selectedTitleIndex}
+                  recommendedTitleIndex={recommendedTitleIndex}
                   regeneratingTarget={regeneratingTarget}
                   error={error}
                   onCancel={cancelGeneration}

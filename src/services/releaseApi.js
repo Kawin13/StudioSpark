@@ -169,22 +169,3 @@ export async function generateReleaseContent(
 
   return postApiJson('/api/generate', requestPayload, { signal, timeoutMs, fetchImpl });
 }
-
-export async function generateThumbnailImage(
-  brief,
-  {
-    selectedTitle = '',
-    variationSeed = '',
-    signal = null,
-    timeoutMs = DEFAULT_CLIENT_TIMEOUT_MS,
-    fetchImpl = globalThis.fetch,
-  } = {}
-) {
-  const payload = {
-    brief,
-    ...(selectedTitle ? { selectedTitle } : {}),
-    ...(variationSeed ? { variationSeed } : {}),
-  };
-
-  return postApiJson('/api/generate-thumbnail', payload, { signal, timeoutMs, fetchImpl });
-}

@@ -7,13 +7,10 @@ import {
   Music2,
   RefreshCw,
   Search,
-  Sparkles,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
 import { TITLE_SOFT_LIMIT } from '../../shared/releaseContract.js';
-import { generateThumbnailImage } from '../services/releaseApi.js';
 import {
   getTitleLengthStatus,
   truncateAtWordBoundary,
@@ -26,6 +23,8 @@ const PREVIEW_MODE_OPTIONS = [
   { value: 'watch', label: 'Watch Page', icon: MonitorPlay },
   { value: 'search', label: 'Search Result', icon: Search },
 ];
+
+const MAX_ARTWORK_BYTES = 15 * 1024 * 1024;
 
 const ACCEPTED_IMAGE_TYPES = new Set([
   'image/png',
@@ -92,15 +91,9 @@ function AutoWrapPreviewTitle({ value, disabled, onChange }) {
   );
 }
 
-function createVariationSeed() {
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return `${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 8)}`;
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 export function YouTubePreview({
   brief = null,
+  sessionKey = 'draft',
   selectedTitle = '',
   recommendedTitle = '',
   description = '',
@@ -115,8 +108,7 @@ export function YouTubePreview({
   const [artwork, setArtwork] = useState({
     url: null,
     fileName: '',
-    source: null, // 'upload' | 'ai'
-    status: 'idle', // 'idle' | 'generating' | 'loading' | 'loaded' | 'error'
+    status: 'idle', // 'idle' | 'loading' | 'loaded' | 'error'
     errorMessage: '',
   });
   const [isDragging, setIsDragging] = useState(false);
@@ -124,8 +116,7 @@ export function YouTubePreview({
 
   const fileInputRef = useRef(null);
   const urlRef = useRef(null);
-  const thumbAbortRef = useRef(null);
-  const sessionResetKey = `${brief?.releaseType || releaseType}::${brief?.title || ''}`;
+  const sessionResetKey = `${sessionKey}::${brief?.releaseType || releaseType}`;
 
   const revokeCurrentUrl = () => {
     if (urlRef.current) {
@@ -136,18 +127,15 @@ export function YouTubePreview({
 
   useEffect(() => {
     return () => {
-      thumbAbortRef.current?.abort();
       revokeCurrentUrl();
     };
   }, []);
 
   useEffect(() => {
-    thumbAbortRef.current?.abort();
     revokeCurrentUrl();
     setArtwork({
       url: null,
       fileName: '',
-      source: null,
       status: 'idle',
       errorMessage: '',
     });
@@ -166,12 +154,10 @@ export function YouTubePreview({
       ACCEPTED_IMAGE_TYPES.has(mime) || (mime.startsWith('image/') && !mime.includes('heic'));
 
     if (!isSupportedType) {
-      thumbAbortRef.current?.abort();
       revokeCurrentUrl();
       setArtwork({
         url: null,
         fileName: file.name || '',
-        source: 'upload',
         status: 'error',
         errorMessage: 'Unsupported image format. Please choose a PNG, JPG, WebP, or GIF file.',
       });
@@ -181,85 +167,32 @@ export function YouTubePreview({
       return;
     }
 
-    thumbAbortRef.current?.abort();
+    if (file.size === 0 || file.size > MAX_ARTWORK_BYTES) {
+      revokeCurrentUrl();
+      setArtwork({
+        url: null,
+        fileName: file.name || '',
+        status: 'error',
+        errorMessage:
+          file.size === 0
+            ? 'Selected image file is empty. Please choose a valid PNG, JPG, or WebP file.'
+            : 'Image file exceeds the 15 MB limit. Choose a smaller 16:9 image.',
+      });
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      return;
+    }
+
     revokeCurrentUrl();
     const objectUrl = URL.createObjectURL(file);
     urlRef.current = objectUrl;
     setArtwork({
       url: objectUrl,
       fileName: file.name || 'thumbnail-image',
-      source: 'upload',
       status: 'loading',
       errorMessage: '',
     });
-  };
-
-  const handleGenerateArtwork = async () => {
-    if (!brief || artwork.status === 'generating' || isBusy) {
-      return;
-    }
-
-    thumbAbortRef.current?.abort();
-    const controller = new AbortController();
-    thumbAbortRef.current = controller;
-
-    revokeCurrentUrl();
-    setArtwork({
-      url: null,
-      fileName: '',
-      source: 'ai',
-      status: 'generating',
-      errorMessage: '',
-    });
-
-    try {
-      const response = await generateThumbnailImage(brief, {
-        selectedTitle: selectedTitle || recommendedTitle,
-        variationSeed: createVariationSeed(),
-        signal: controller.signal,
-      });
-
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      setArtwork({
-        url: response.data.dataUrl,
-        fileName: 'AI-generated 16:9 artwork',
-        source: 'ai',
-        status: 'loading',
-        errorMessage: '',
-      });
-    } catch (error) {
-      if (error?.name === 'AbortError' || controller.signal.aborted) {
-        setArtwork({
-          url: null,
-          fileName: '',
-          source: null,
-          status: 'idle',
-          errorMessage: '',
-        });
-        return;
-      }
-
-      setArtwork({
-        url: null,
-        fileName: '',
-        source: 'ai',
-        status: 'error',
-        errorMessage:
-          error?.message ||
-          'Unable to generate thumbnail artwork right now. You can retry or upload an image file directly.',
-      });
-    } finally {
-      if (thumbAbortRef.current === controller) {
-        thumbAbortRef.current = null;
-      }
-    }
-  };
-
-  const cancelArtworkGeneration = () => {
-    thumbAbortRef.current?.abort();
   };
 
   const handleFileChange = (event) => {
@@ -283,7 +216,6 @@ export function YouTubePreview({
     setArtwork((prev) => ({
       url: null,
       fileName: prev.fileName,
-      source: prev.source,
       status: 'error',
       errorMessage:
         'Could not render that image file. Try another PNG, JPG, WebP, or GIF file.',
@@ -294,12 +226,10 @@ export function YouTubePreview({
   };
 
   const removeArtwork = () => {
-    thumbAbortRef.current?.abort();
     revokeCurrentUrl();
     setArtwork({
       url: null,
       fileName: '',
-      source: null,
       status: 'idle',
       errorMessage: '',
     });
@@ -342,9 +272,7 @@ export function YouTubePreview({
         ? 'font-medium text-[var(--status-warning)]'
         : 'text-[var(--text-secondary)]';
 
-  const isGeneratingArtwork = artwork.status === 'generating';
-  const hasArtworkUrl =
-    Boolean(artwork.url) && artwork.status !== 'error' && artwork.status !== 'generating';
+  const hasArtworkUrl = Boolean(artwork.url) && artwork.status !== 'error';
 
   const renderThumbnailStage = (compact = false) => (
     <div
@@ -352,7 +280,11 @@ export function YouTubePreview({
         event.preventDefault();
         setIsDragging(true);
       }}
-      onDragLeave={() => setIsDragging(false)}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setIsDragging(false);
+        }
+      }}
       onDrop={handleDrop}
       className={`relative aspect-video w-full overflow-hidden rounded-[4px] border bg-[#1B1D21] transition-colors duration-150 ${
         isDragging
@@ -360,17 +292,7 @@ export function YouTubePreview({
           : 'border-[var(--border-strong)]'
       }`}
     >
-      {isGeneratingArtwork ? (
-        <div
-          role="status"
-          className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-[#1B1D21] p-4 text-center text-[#F7F4EC]"
-        >
-          <Spinner size="md" label="Generating realistic 16:9 thumbnail artwork" />
-          <p className="studio-mono text-[11px] uppercase tracking-[0.07em] text-[#D6E2FF]">
-            Generating realistic 16:9 artwork...
-          </p>
-        </div>
-      ) : hasArtworkUrl ? (
+      {hasArtworkUrl ? (
         <>
           <img
             src={artwork.url}
@@ -437,9 +359,9 @@ export function YouTubePreview({
                   </p>
                 ) : null}
                 <p
-                  className={`studio-display mt-1 leading-[1.1] text-[#FFFEFA] [overflow-wrap:anywhere] ${
+                  className={`studio-display mt-1 leading-[1.12] text-[#FFFEFA] [overflow-wrap:anywhere] ${
                     compact
-                      ? 'line-clamp-2 text-[19px]'
+                      ? 'line-clamp-2 text-[17px]'
                       : 'line-clamp-2 text-[22px] sm:text-[28px]'
                   }`}
                 >
@@ -450,7 +372,7 @@ export function YouTubePreview({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2">
-            <span className="truncate text-[12px] text-[#E6E4DC]">{channelLabel}</span>
+            <span className="min-w-0 truncate text-[12px] text-[#E6E4DC]">{channelLabel}</span>
             <span className="studio-mono inline-flex items-center gap-1.5 rounded-[3px] border border-white/25 bg-white/15 px-2.5 py-1 text-[11px] font-medium text-[#FFFEFA]">
               <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{compact ? 'Upload artwork' : 'Click or drop PNG, JPG, WebP'}</span>
@@ -492,46 +414,26 @@ export function YouTubePreview({
           <p className="studio-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-secondary)]">
             StudioSpark Thumbnail Controls
           </p>
-          <p className="mt-0.5 truncate text-[12.5px] text-[var(--text-secondary)]">
-            {isGeneratingArtwork
-              ? 'Generating fresh 16:9 artwork from your release brief...'
-              : artwork.status === 'error'
-                ? artwork.errorMessage
-                : hasArtworkUrl
-                  ? `Loaded: ${artwork.fileName} (kept in browser memory only)`
-                  : 'Generate realistic AI artwork from your brief or upload a 16:9 image.'}
+          <p
+            className={`mt-0.5 text-[12.5px] leading-[1.45] text-[var(--text-secondary)] ${
+              artwork.status === 'error' ? '' : 'truncate'
+            }`}
+          >
+            {artwork.status === 'error'
+              ? artwork.errorMessage
+              : hasArtworkUrl
+                ? `Loaded: ${artwork.fileName} (kept in browser memory only)`
+                : 'Upload a 16:9 image (PNG, JPG, WebP, or GIF) to preview your thumbnail.'}
           </p>
         </div>
 
         <div className="flex flex-wrap shrink-0 items-center gap-2">
-          {isGeneratingArtwork ? (
-            <button
-              type="button"
-              onClick={cancelArtworkGeneration}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-secondary)] sm:min-h-[34px]"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Cancel</span>
-            </button>
-          ) : brief ? (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={handleGenerateArtwork}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] border border-transparent bg-[var(--accent-primary)] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[34px]"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{artwork.source === 'ai' && hasArtworkUrl ? 'New Variation' : 'Generate Artwork'}</span>
-            </button>
-          ) : null}
-
           <button
             type="button"
-            disabled={isGeneratingArtwork}
             onClick={openFilePicker}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[34px]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] sm:min-h-[34px]"
           >
-            {artwork.source === 'upload' && hasArtworkUrl ? (
+            {hasArtworkUrl ? (
               <>
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Replace artwork</span>
@@ -539,7 +441,7 @@ export function YouTubePreview({
             ) : (
               <>
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Upload</span>
+                <span>Upload artwork</span>
               </>
             )}
           </button>
@@ -548,7 +450,7 @@ export function YouTubePreview({
             <button
               type="button"
               onClick={removeArtwork}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--status-error-border)] bg-[var(--status-error-tint)] px-3 text-[12.5px] font-medium text-[var(--status-error)] transition-colors hover:bg-[var(--status-error-hover)] sm:min-h-[34px]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] border border-[var(--status-error-border)] bg-[var(--status-error-tint)] px-3 text-[12.5px] font-medium text-[var(--status-error)] transition-colors hover:bg-[var(--status-error-hover)] sm:min-h-[34px]"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Remove</span>
@@ -684,8 +586,8 @@ export function YouTubePreview({
             </div>
           </div>
 
-          {/* Watch Page Description Fold + Remaining Hashtags */}
-          <div className="mt-3.5 pt-1">
+          {/* Watch Page Description Drawer + Remaining Hashtags */}
+          <div className="mt-3.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-4">
             <p className="whitespace-pre-line text-[14px] leading-[1.65] text-[var(--text-primary)] [overflow-wrap:anywhere]">
               {trimmedDesc
                 ? isDescExpanded || !hasLongDesc
@@ -695,7 +597,7 @@ export function YouTubePreview({
             </p>
 
             {(isDescExpanded || !hasLongDesc) && watchBodyHashtags.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
+              <div className="mt-2.5 flex flex-wrap gap-x-2 gap-y-1">
                 {watchBodyHashtags.map((tag) => (
                   <span
                     key={tag}
@@ -712,7 +614,7 @@ export function YouTubePreview({
                 type="button"
                 aria-expanded={isDescExpanded}
                 onClick={() => setIsDescExpanded((prev) => !prev)}
-                className="mt-2 inline-flex min-h-[38px] items-center text-[13px] font-semibold text-[var(--accent-primary)] hover:underline"
+                className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[var(--accent-primary)] hover:underline sm:min-h-[32px]"
               >
                 {isDescExpanded ? 'Show less' : '…more'}
               </button>

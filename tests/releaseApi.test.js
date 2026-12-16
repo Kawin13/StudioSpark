@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   ApiRequestError,
   generateReleaseContent,
-  generateThumbnailImage,
 } from '../src/services/releaseApi.js';
 
 const SAMPLE_BRIEF = {
@@ -75,35 +74,4 @@ test('generateReleaseContent maps network failures into retryable NETWORK_ERROR'
       return true;
     }
   );
-});
-
-test('generateThumbnailImage sends brief + variationSeed to /api/generate-thumbnail', async () => {
-  let seenUrl = '';
-  let seenBody = null;
-  const mockFetch = async (url, init) => {
-    seenUrl = url;
-    seenBody = JSON.parse(init.body);
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({
-        data: {
-          mimeType: 'image/png',
-          imageBase64: 'AQID',
-          dataUrl: 'data:image/png;base64,AQID',
-        },
-        meta: { model: 'gemini-3.1-flash-lite-image' },
-      }),
-    };
-  };
-
-  const result = await generateThumbnailImage(SAMPLE_BRIEF, {
-    selectedTitle: 'The Last Projectionist (Official Teaser)',
-    variationSeed: 'seed-123',
-    fetchImpl: mockFetch,
-  });
-
-  assert.equal(seenUrl, '/api/generate-thumbnail');
-  assert.equal(seenBody.variationSeed, 'seed-123');
-  assert.equal(result.data.dataUrl, 'data:image/png;base64,AQID');
 });

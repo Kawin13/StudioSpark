@@ -9,6 +9,7 @@ import {
   getTitleLengthStatus,
   mergeRegeneratedSection,
   removeHashtagFromResult,
+  resolveRecommendedTitleIndex,
   truncateAtWordBoundary,
   updateDescriptionText,
   updateTitleOption,
@@ -161,4 +162,10 @@ test('getEditedSectionsSummary identifies exact customized sections for regenera
   assert.equal(summary.description, true);
   assert.equal(summary.hashtags, false);
   assert.deepEqual(summary.editedLabels, ['title suggestions', 'YouTube description']);
+});
+
+test('resolveRecommendedTitleIndex keeps AI Pick index anchored when user edits recommended title', () => {
+  const edited = updateTitleOption(BASE_RESULT, 1, 'Title Two (Extended Studio Edit)');
+  assert.equal(resolveRecommendedTitleIndex(edited, BASE_RESULT), 1);
+  assert.equal(resolveRecommendedTitleIndex(BASE_RESULT, BASE_RESULT), 1);
 });

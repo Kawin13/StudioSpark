@@ -30,7 +30,7 @@ export function SegmentedControl({
 
   return (
     <div
-      role="tablist"
+      role={isChoiceCards ? 'radiogroup' : 'tablist'}
       aria-label={ariaLabel}
       className={
         isChoiceCards
@@ -49,10 +49,11 @@ export function SegmentedControl({
               tabRefs.current[index] = el;
             }}
             type="button"
-            role="tab"
+            role={isChoiceCards ? 'radio' : 'tab'}
             disabled={disabled}
             tabIndex={isActive ? 0 : -1}
-            aria-selected={isActive}
+            aria-checked={isChoiceCards ? isActive : undefined}
+            aria-selected={isChoiceCards ? undefined : isActive}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={

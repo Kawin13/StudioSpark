@@ -31,6 +31,7 @@ export function HistoryDrawer({
   const [confirmingClearAll, setConfirmingClearAll] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
+  const drawerRef = useRef(null);
   const closeButtonRef = useRef(null);
   const wasOpenRef = useRef(false);
   const clearAllButtonRef = useRef(null);
@@ -64,6 +65,25 @@ export function HistoryDrawer({
             return;
           }
           onClose?.();
+          return;
+        }
+
+        if (event.key === 'Tab' && drawerRef.current) {
+          const focusables = drawerRef.current.querySelectorAll(
+            'button:not(:disabled), [href], input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+          );
+          if (focusables.length === 0) {
+            return;
+          }
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
         }
       };
 
@@ -142,7 +162,10 @@ export function HistoryDrawer({
         aria-hidden="true"
       />
 
-      <aside className="studio-drawer-enter relative z-10 flex h-full w-[min(92vw,410px)] flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)]">
+      <aside
+        ref={drawerRef}
+        className="studio-drawer-enter relative z-10 flex h-full w-[min(92vw,410px)] flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)]"
+      >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="min-w-0">
             <Eyebrow tone="muted">Release Archive</Eyebrow>
@@ -234,7 +257,7 @@ export function HistoryDrawer({
                 icon={X}
                 label="Dismiss storage warning"
                 onClick={onDismissStorageWarning}
-                className="h-8 w-8"
+                className="h-[44px] w-[44px] sm:h-8 sm:w-8"
               />
             ) : null}
           </div>

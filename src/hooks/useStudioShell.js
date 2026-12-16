@@ -23,6 +23,7 @@ import {
   getSelectedTitle,
   mergeRegeneratedSection,
   removeHashtagFromResult,
+  resolveRecommendedTitleIndex,
   updateDescriptionText,
   updateTitleOption,
 } from '../utils/resultWorkspace.js';
@@ -158,6 +159,10 @@ export function useStudioShell() {
 
   const isDirty = useMemo(() => isBriefFormDirty(brief), [brief]);
   const isSubmitting = status === 'loading' || regeneratingTarget !== null;
+  const recommendedTitleIndex = resolveRecommendedTitleIndex(
+    generatedResult,
+    baselineResultRef.current
+  );
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) {
@@ -763,11 +768,19 @@ export function useStudioShell() {
     setGeneratedResult(snap.generatedResult);
     baselineResultRef.current = snap.baselineResult;
     setSelectedTitleIndex(snap.selectedTitleIndex);
+    setLastValidatedBrief(
+      snap.lastValidatedBrief ??
+        (snap.activeSessionId ? validateReleaseBrief(snap.brief).brief : null)
+    );
     setStatus(snap.status);
     setIsSampleBrief(snap.isSampleBrief);
     setError(null);
     setPendingRegeneration(null);
-    persistHistory(snap.sessions, snap.activeSessionId);
+    persistHistory(
+      snap.sessions,
+      snap.activeSessionId,
+      !snap.activeSessionId && isBriefFormDirty(snap.brief) ? snap.brief : null
+    );
     showToast('Restored deleted release archive.', 'success');
   }, [persistHistory, showToast]);
 
@@ -785,6 +798,7 @@ export function useStudioShell() {
         generatedResult: generatedResultRef.current,
         baselineResult: baselineResultRef.current,
         selectedTitleIndex: selectedTitleIndexRef.current,
+        lastValidatedBrief,
         nextSheetNumber: nextSheetNumberRef.current,
         status: generatedResultRef.current ? 'success' : 'idle',
         isSampleBrief: false,
@@ -806,8 +820,10 @@ export function useStudioShell() {
         setStatus('idle');
       }
 
+      const hasActiveResultAfterDelete =
+        !deletingActive && Boolean(generatedResultRef.current);
       const preservedDraft =
-        !nextActiveId && !generatedResultRef.current && isBriefFormDirty(briefRef.current)
+        !nextActiveId && !hasActiveResultAfterDelete && isBriefFormDirty(briefRef.current)
           ? briefRef.current
           : null;
 
@@ -817,7 +833,7 @@ export function useStudioShell() {
         onClick: undoLastDeletion,
       });
     },
-    [persistHistory, showToast, undoLastDeletion]
+    [lastValidatedBrief, persistHistory, showToast, undoLastDeletion]
   );
 
   const clearAllSessions = useCallback(() => {
@@ -833,6 +849,7 @@ export function useStudioShell() {
       generatedResult: generatedResultRef.current,
       baselineResult: baselineResultRef.current,
       selectedTitleIndex: selectedTitleIndexRef.current,
+      lastValidatedBrief,
       nextSheetNumber: nextSheetNumberRef.current,
       status: generatedResultRef.current ? 'success' : 'idle',
       isSampleBrief: false,
@@ -848,12 +865,16 @@ export function useStudioShell() {
     setError(null);
     setPendingRegeneration(null);
     setStatus('idle');
-    persistHistory([], null);
+    persistHistory(
+      [],
+      null,
+      isBriefFormDirty(briefRef.current) ? briefRef.current : null
+    );
     showToast(`Cleared ${count} saved ${count === 1 ? 'release' : 'releases'}.`, 'info', {
       label: 'Undo',
       onClick: undoLastDeletion,
     });
-  }, [persistHistory, showToast, undoLastDeletion]);
+  }, [lastValidatedBrief, persistHistory, showToast, undoLastDeletion]);
 
   const exportPackage = useCallback(
     (format = 'md') => {
@@ -940,6 +961,7 @@ export function useStudioShell() {
     pendingRegeneration,
     generatedResult,
     selectedTitleIndex,
+    recommendedTitleIndex,
     error,
     isDirty,
     isSampleBrief,

@@ -97,7 +97,7 @@ export function ReleaseBriefPanel({
               icon={FileText}
               onClick={() => onLoadSampleBrief(brief.releaseType)}
               disabled={isSubmitting}
-              className="h-[38px] px-2.5 text-[12px] sm:h-[34px]"
+              className="h-[44px] px-2.5 text-[12px] sm:h-[34px]"
             >
               Try sample brief
             </Button>
@@ -108,7 +108,7 @@ export function ReleaseBriefPanel({
               icon={ArrowLeft}
               onClick={onBackToResults}
               disabled={isSubmitting}
-              className="h-[38px] px-2.5 text-[12px] sm:h-[34px]"
+              className="h-[44px] px-2.5 text-[12px] sm:h-[34px]"
             >
               Back to Results
             </Button>
@@ -119,7 +119,7 @@ export function ReleaseBriefPanel({
               icon={RotateCcw}
               onClick={onReset}
               disabled={isSubmitting}
-              className="h-[38px] px-2.5 text-[12px] sm:h-[34px]"
+              className="h-[44px] px-2.5 text-[12px] sm:h-[34px]"
             >
               Reset
             </Button>
@@ -266,7 +266,7 @@ export function ReleaseBriefPanel({
                         : [...existing, chip];
                       onFieldChange('mood', next.join(', '));
                     }}
-                    className={`min-h-[36px] rounded-[3px] border px-2.5 py-1.5 text-[12px] font-medium leading-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[30px] sm:py-1 ${
+                    className={`min-h-[44px] rounded-[3px] border px-2.5 py-1.5 text-[12px] font-medium leading-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[30px] sm:py-1 ${
                       isIncluded
                         ? 'border-[var(--accent-primary)] bg-[var(--accent-light)] text-[var(--accent-primary)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]'

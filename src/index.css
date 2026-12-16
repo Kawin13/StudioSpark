@@ -24,9 +24,9 @@
   --color-accent-light: #eef2fb;
   --color-accent-border: #c7d4f0;
 
-  --color-success: #16865d;
+  --color-success: #127450;
   --color-warning: #8a5306;
-  --color-error: #c74747;
+  --color-error: #b4232c;
 }
 
 :root {
@@ -51,7 +51,7 @@
   --accent-border: #c7d4f0;
   --focus-ring-shadow: 0 0 0 3px rgba(30, 58, 138, 0.14);
 
-  --status-success: #16865d;
+  --status-success: #127450;
   --status-success-tint: #eaf6f0;
   --status-success-border: #bfe3d1;
 
@@ -59,7 +59,7 @@
   --status-warning-tint: #fdf5e7;
   --status-warning-border: #ead1a1;
 
-  --status-error: #c74747;
+  --status-error: #b4232c;
   --status-error-tint: #fdf1f1;
   --status-error-border: #ecc3c3;
   --status-error-hover: #fae3e3;

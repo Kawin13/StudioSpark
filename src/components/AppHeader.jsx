@@ -8,6 +8,7 @@ export function AppHeader({
   hasGeneratedResult = false,
   canExportSelectedTitle = false,
   exportBlockedReason = '',
+  onNavigateHome,
   onOpenHistory,
   onNewBrief,
   onExportPackage,
@@ -50,28 +51,36 @@ export function AppHeader({
 
   return (
     <header className="sticky top-0 z-30 h-[60px] shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-      <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-8">
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-          <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-canvas)]"
-            aria-hidden="true"
+      <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <a
+            href="/"
+            aria-label="StudioSpark — Return to main workspace"
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+              }
+              event.preventDefault();
+              onNavigateHome?.();
+            }}
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-[4px] py-1 transition-opacity duration-150 hover:opacity-85"
           >
-            <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[var(--accent-primary)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
-            </span>
-          </span>
+            <img
+              src="/assets/studiospark-logo.png"
+              alt="StudioSpark"
+              width={877}
+              height={165}
+              decoding="async"
+              className="block h-[24px] w-auto object-contain min-[400px]:h-[28px] sm:h-[34px] lg:h-[36px]"
+            />
+          </a>
 
-          <div className="flex min-w-0 items-baseline gap-2.5">
-            <span className="studio-display whitespace-nowrap text-[20px] font-medium leading-none tracking-[-0.02em] text-[var(--text-primary)] sm:text-[24px]">
-              StudioSpark
-            </span>
-            <span className="hidden text-[var(--border-strong)] lg:inline" aria-hidden="true">
-              /
-            </span>
-            <span className="hidden truncate text-[13px] font-medium text-[var(--text-secondary)] lg:inline">
-              YouTube Release Studio
-            </span>
-          </div>
+          <span className="hidden text-[var(--border-strong)] lg:inline" aria-hidden="true">
+            /
+          </span>
+          <span className="hidden truncate text-[13px] font-medium text-[var(--text-secondary)] lg:inline">
+            YouTube Release Studio
+          </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">

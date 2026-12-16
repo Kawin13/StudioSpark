@@ -19,6 +19,18 @@ export function sanitizeApiKey(rawKey) {
   return rawKey.trim().replace(/^["']|["']$/g, '').trim();
 }
 
+const cachedClients = new Map();
+
+export function getCachedGenAiClient(ClientCtor, apiKey) {
+  const existing = cachedClients.get(apiKey);
+  if (existing) {
+    return existing;
+  }
+  const instance = new ClientCtor({ apiKey });
+  cachedClients.set(apiKey, instance);
+  return instance;
+}
+
 export function sendJson(res, statusCode, payload, extraHeaders = {}) {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -192,7 +204,11 @@ export function mapProviderError(error, { rateLimitMessage } = {}) {
     };
   }
 
-  if (status === 401 || status === 403) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    (status === 400 && /api[_ ]?key/i.test(String(error?.message || '')))
+  ) {
     return {
       statusCode: 502,
       code: 'AI_AUTH_ERROR',

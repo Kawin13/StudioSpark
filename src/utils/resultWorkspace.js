@@ -17,6 +17,36 @@ export function findRecommendedTitleIndex(titleSuggestions = [], recommendedTitl
   return idx >= 0 ? idx : 0;
 }
 
+export function resolveRecommendedTitleIndex(editedResult, baselineResult = null) {
+  if (!editedResult || !Array.isArray(editedResult.titleSuggestions)) {
+    return -1;
+  }
+  const target = String(editedResult.recommendedTitle || '').trim().toLowerCase();
+  if (target) {
+    const directIdx = editedResult.titleSuggestions.findIndex(
+      (item) => String(item || '').trim().toLowerCase() === target
+    );
+    if (directIdx >= 0) {
+      return directIdx;
+    }
+  }
+
+  if (baselineResult && Array.isArray(baselineResult.titleSuggestions)) {
+    const baseTarget = String(
+      baselineResult.recommendedTitle || editedResult.recommendedTitle || ''
+    )
+      .trim()
+      .toLowerCase();
+    if (baseTarget) {
+      return baselineResult.titleSuggestions.findIndex(
+        (item) => String(item || '').trim().toLowerCase() === baseTarget
+      );
+    }
+  }
+
+  return -1;
+}
+
 export function updateTitleOption(result, index, nextValue) {
   if (!result || !Array.isArray(result.titleSuggestions)) {
     return result;

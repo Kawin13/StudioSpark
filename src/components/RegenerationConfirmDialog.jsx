@@ -9,6 +9,7 @@ export function RegenerationConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const dialogRef = useRef(null);
   const cancelBtnRef = useRef(null);
   const previousFocusRef = useRef(null);
 
@@ -31,6 +32,24 @@ export function RegenerationConfirmDialog({
       if (event.key === 'Escape') {
         event.preventDefault();
         onCancel?.();
+        return;
+      }
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll(
+          'button:not(:disabled), [href], input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) {
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -56,7 +75,10 @@ export function RegenerationConfirmDialog({
         aria-hidden="true"
       />
 
-      <div className="studio-popover-enter relative z-10 w-full max-w-[440px] rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-popover)]">
+      <div
+        ref={dialogRef}
+        className="studio-popover-enter relative z-10 w-full max-w-[440px] rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-popover)]"
+      >
         <div className="flex items-start gap-3">
           <span
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-[var(--status-warning-border)] bg-[var(--status-warning-tint)] text-[var(--status-warning)]"
