@@ -83,3 +83,18 @@ test('optional field helpers count filled inputs and detect optional errors', ()
   assert.equal(hasOptionalFieldErrors({ title: 'Required' }), false);
   assert.equal(hasOptionalFieldErrors({ language: 'Too long' }), true);
 });
+
+test('rapid Music/Film toggling stays safe with partial inputs and resets incompatible genres cleanly', () => {
+  let state = { ...INITIAL_BRIEF_FORM, title: 'Harbor', genre: 'Pop', mood: 'Atmospheric' };
+  for (let i = 0; i < 20; i += 1) {
+    state = updateBriefFormField(state, 'releaseType', i % 2 === 0 ? 'film' : 'music');
+  }
+  assert.equal(state.releaseType, 'music');
+  assert.equal(state.genre, '');
+  assert.equal(state.title, 'Harbor');
+  assert.equal(state.mood, 'Atmospheric');
+
+  const safeFromNull = updateBriefFormField(null, 'releaseType', 'film');
+  assert.equal(safeFromNull.releaseType, 'film');
+  assert.equal(safeFromNull.title, '');
+});

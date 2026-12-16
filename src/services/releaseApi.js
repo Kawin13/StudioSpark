@@ -1,4 +1,4 @@
-const DEFAULT_CLIENT_TIMEOUT_MS = 20000;
+const DEFAULT_CLIENT_TIMEOUT_MS = 26000;
 
 export class ApiRequestError extends Error {
   constructor({ code, title, message, fieldErrors = null, retryable = false, status = 0 }) {

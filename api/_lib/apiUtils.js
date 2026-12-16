@@ -1,6 +1,6 @@
 export const MAX_BODY_BYTES = 16 * 1024;
-export const DEFAULT_TIMEOUT_MS = 9000;
-export const MAX_SERVERLESS_TIMEOUT_MS = 9500;
+export const DEFAULT_TIMEOUT_MS = 18000;
+export const MAX_SERVERLESS_TIMEOUT_MS = 23000;
 export const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 export const RATE_LIMIT_MAX_REQUESTS = 15;
 

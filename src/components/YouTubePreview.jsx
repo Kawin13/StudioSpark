@@ -92,7 +92,6 @@ function AutoWrapPreviewTitle({ value, disabled, onChange }) {
 }
 
 export function YouTubePreview({
-  brief = null,
   sessionKey = 'draft',
   selectedTitle = '',
   recommendedTitle = '',
@@ -116,7 +115,7 @@ export function YouTubePreview({
 
   const fileInputRef = useRef(null);
   const urlRef = useRef(null);
-  const sessionResetKey = `${sessionKey}::${brief?.releaseType || releaseType}`;
+  const sessionResetKey = sessionKey;
 
   const revokeCurrentUrl = () => {
     if (urlRef.current) {

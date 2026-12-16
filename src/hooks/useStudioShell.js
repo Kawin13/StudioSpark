@@ -137,6 +137,7 @@ export function useStudioShell() {
   const [toast, setToast] = useState(null);
 
   const submittingRef = useRef(false);
+  const requestSeqRef = useRef(0);
   const abortControllerRef = useRef(null);
   const toastTimerRef = useRef(null);
   const persistTimerRef = useRef(null);
@@ -150,12 +151,14 @@ export function useStudioShell() {
   const briefRef = useRef(brief);
   const generatedResultRef = useRef(generatedResult);
   const selectedTitleIndexRef = useRef(selectedTitleIndex);
+  const isSampleBriefRef = useRef(isSampleBrief);
 
   sessionsRef.current = sessions;
   activeSessionIdRef.current = activeSessionId;
   briefRef.current = brief;
   generatedResultRef.current = generatedResult;
   selectedTitleIndexRef.current = selectedTitleIndex;
+  isSampleBriefRef.current = isSampleBrief;
 
   const isDirty = useMemo(() => isBriefFormDirty(brief), [brief]);
   const isSubmitting = status === 'loading' || regeneratingTarget !== null;
@@ -296,6 +299,7 @@ export function useStudioShell() {
       }
 
       abortControllerRef.current?.abort();
+      const requestId = ++requestSeqRef.current;
       const controller = new AbortController();
       abortControllerRef.current = controller;
       submittingRef.current = true;
@@ -339,7 +343,7 @@ export function useStudioShell() {
           signal: controller.signal,
         });
 
-        if (controller.signal.aborted) {
+        if (controller.signal.aborted || requestId !== requestSeqRef.current) {
           return { started: true, aborted: true };
         }
 
@@ -395,10 +399,15 @@ export function useStudioShell() {
         }
 
         setSessions(nextSessions);
+        sessionsRef.current = nextSessions;
         setActiveSessionId(nextActiveId);
+        activeSessionIdRef.current = nextActiveId;
         setIsSampleBrief(false);
+        isSampleBriefRef.current = false;
         setGeneratedResult(merged.result);
+        generatedResultRef.current = merged.result;
         setSelectedTitleIndex(merged.selectedTitleIndex);
+        selectedTitleIndexRef.current = merged.selectedTitleIndex;
         setStatus('success');
         setError(null);
         persistHistory(nextSessions, nextActiveId);
@@ -406,6 +415,10 @@ export function useStudioShell() {
 
         return { started: true, data: merged.result };
       } catch (err) {
+        if (requestId !== requestSeqRef.current) {
+          return { started: true, aborted: true };
+        }
+
         if (err?.name === 'AbortError' || controller.signal.aborted) {
           setStatus(generatedResultRef.current ? 'success' : 'idle');
           showToast('Generation cancelled.', 'info');
@@ -431,11 +444,13 @@ export function useStudioShell() {
         showToast(nextError.message, 'error');
         return { started: true, error: nextError };
       } finally {
-        if (abortControllerRef.current === controller) {
-          abortControllerRef.current = null;
+        if (requestId === requestSeqRef.current) {
+          if (abortControllerRef.current === controller) {
+            abortControllerRef.current = null;
+          }
+          submittingRef.current = false;
+          setRegeneratingTarget(null);
         }
-        submittingRef.current = false;
-        setRegeneratingTarget(null);
       }
     },
     [persistHistory, showToast]
@@ -443,8 +458,24 @@ export function useStudioShell() {
 
   const updateField = useCallback(
     (field, value) => {
+      if (field === 'releaseType' && isSampleBriefRef.current) {
+        const key = value === 'film' ? 'film' : 'music';
+        const swappedSample = { ...SAMPLE_BRIEFS[key] };
+        briefRef.current = swappedSample;
+        setBrief(swappedSample);
+        isSampleBriefRef.current = true;
+        setIsSampleBrief(true);
+        setFieldErrors({});
+        if (!activeSessionIdRef.current && !generatedResultRef.current) {
+          schedulePersistHistory(sessionsRef.current, null, swappedSample);
+        }
+        return;
+      }
+
       const nextBrief = updateBriefFormField(briefRef.current, field, value);
+      briefRef.current = nextBrief;
       setBrief(nextBrief);
+      isSampleBriefRef.current = false;
       setIsSampleBrief(false);
       setFieldErrors((prev) => clearFieldErrorOnEdit(prev, field));
 
@@ -461,22 +492,29 @@ export function useStudioShell() {
   }, []);
 
   const resetBrief = useCallback(() => {
+    requestSeqRef.current += 1;
     abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
     submittingRef.current = false;
 
     const hadContent =
-      isDirty ||
-      generatedResult !== null ||
-      activeSessionId !== null ||
+      isBriefFormDirty(briefRef.current) ||
+      generatedResultRef.current !== null ||
+      activeSessionIdRef.current !== null ||
       error !== null ||
       Object.keys(fieldErrors).length > 0;
 
+    briefRef.current = INITIAL_BRIEF_FORM;
     setBrief(INITIAL_BRIEF_FORM);
+    isSampleBriefRef.current = false;
     setIsSampleBrief(false);
     setFieldErrors({});
+    generatedResultRef.current = null;
     setGeneratedResult(null);
     baselineResultRef.current = null;
+    selectedTitleIndexRef.current = 0;
     setSelectedTitleIndex(0);
+    activeSessionIdRef.current = null;
     setActiveSessionId(null);
     setLastValidatedBrief(null);
     setError(null);
@@ -489,7 +527,7 @@ export function useStudioShell() {
     if (hadContent) {
       showToast('Started a new release brief.', 'info');
     }
-  }, [activeSessionId, error, fieldErrors, generatedResult, isDirty, persistHistory, showToast]);
+  }, [error, fieldErrors, persistHistory, showToast]);
 
   const loadSampleBrief = useCallback(
     (targetType = briefRef.current.releaseType) => {
@@ -498,9 +536,11 @@ export function useStudioShell() {
       }
       const key = targetType === 'film' ? 'film' : 'music';
       const sample = { ...SAMPLE_BRIEFS[key] };
+      briefRef.current = sample;
       setBrief(sample);
       setFieldErrors({});
       setError(null);
+      isSampleBriefRef.current = true;
       setIsSampleBrief(true);
       if (!activeSessionIdRef.current && !generatedResultRef.current) {
         schedulePersistHistory(sessionsRef.current, null, sample);
@@ -737,12 +777,17 @@ export function useStudioShell() {
       }
 
       const restoredBrief = toBriefFormState(found.brief);
+      briefRef.current = restoredBrief;
       setBrief(restoredBrief);
+      isSampleBriefRef.current = false;
       setIsSampleBrief(false);
       setFieldErrors({});
+      generatedResultRef.current = found.editedContent;
       setGeneratedResult(found.editedContent);
       baselineResultRef.current = found.generatedContent;
+      selectedTitleIndexRef.current = found.selectedTitleIndex;
       setSelectedTitleIndex(found.selectedTitleIndex);
+      activeSessionIdRef.current = found.id;
       setActiveSessionId(found.id);
       setLastValidatedBrief(validateReleaseBrief(restoredBrief).brief);
       setError(null);

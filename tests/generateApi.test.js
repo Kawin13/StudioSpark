@@ -55,10 +55,10 @@ test('resolveModelName maps short aliases and defaults cleanly', () => {
   assert.equal(resolveModelName(''), 'gemini-3.1-flash-lite');
 });
 
-test('resolveTimeoutMs defaults to 9000ms and clamps safely under Vercel 10s ceiling', () => {
-  assert.equal(resolveTimeoutMs(undefined), 9000);
-  assert.equal(resolveTimeoutMs('invalid'), 9000);
-  assert.equal(resolveTimeoutMs('20000'), 9500);
+test('resolveTimeoutMs defaults to 18000ms and clamps safely under Vercel 25s ceiling', () => {
+  assert.equal(resolveTimeoutMs(undefined), 18000);
+  assert.equal(resolveTimeoutMs('invalid'), 18000);
+  assert.equal(resolveTimeoutMs('30000'), 23000);
   assert.equal(resolveTimeoutMs('500'), 1000);
   assert.equal(resolveTimeoutMs('7500'), 7500);
 });

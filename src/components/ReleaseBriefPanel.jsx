@@ -50,16 +50,18 @@ export function ReleaseBriefPanel({
 }) {
   const [showOptional, setShowOptional] = useState(false);
   const formRef = useRef(null);
-  const isMusic = brief.releaseType === 'music';
-  const categories = getCategoryOptionsForType(brief.releaseType);
-  const optionalCount = countFilledOptionalFields(brief);
-  const parsedKeywords = parseKeywords(brief.keywords);
+  const safeBrief = brief && typeof brief === 'object' ? brief : {};
+  const releaseType = safeBrief.releaseType === 'film' ? 'film' : 'music';
+  const isMusic = releaseType === 'music';
+  const categories = getCategoryOptionsForType(releaseType);
+  const optionalCount = countFilledOptionalFields(safeBrief);
+  const parsedKeywords = parseKeywords(safeBrief.keywords);
   const hasAnyRequiredInput = Boolean(
-    brief.title.trim() ||
-      brief.genre.trim() ||
-      brief.customGenre.trim() ||
-      brief.mood.trim() ||
-      brief.targetAudience.trim()
+    String(safeBrief.title || '').trim() ||
+      String(safeBrief.genre || '').trim() ||
+      String(safeBrief.customGenre || '').trim() ||
+      String(safeBrief.mood || '').trim() ||
+      String(safeBrief.targetAudience || '').trim()
   );
 
   useEffect(() => {
@@ -242,8 +244,9 @@ export function ReleaseBriefPanel({
               }
             />
             <div className="flex flex-wrap items-center gap-1.5" aria-label="Quick mood suggestions">
-              {(MOOD_SUGGESTIONS[brief.releaseType] || MOOD_SUGGESTIONS.music).map((chip) => {
-                const currentTokens = brief.mood
+              {(MOOD_SUGGESTIONS[releaseType] || MOOD_SUGGESTIONS.music).map((chip) => {
+                const moodText = String(safeBrief.mood || '');
+                const currentTokens = moodText
                   .split(',')
                   .map((s) => s.trim().toLowerCase())
                   .filter(Boolean);
@@ -251,13 +254,13 @@ export function ReleaseBriefPanel({
 
                 return (
                   <button
-                    key={chip}
+                    key={`${releaseType}-${chip}`}
                     type="button"
                     disabled={isSubmitting}
                     aria-pressed={isIncluded}
                     onClick={() => {
                       if (isSubmitting) return;
-                      const existing = brief.mood
+                      const existing = moodText
                         .split(',')
                         .map((s) => s.trim())
                         .filter(Boolean);

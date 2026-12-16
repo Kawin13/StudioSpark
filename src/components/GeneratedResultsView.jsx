@@ -207,7 +207,6 @@ const REGEN_LABELS = {
 
 export function GeneratedResultsView({
   result,
-  brief = null,
   sessionKey = 'draft',
   sheetNumber = null,
   releaseTitle = '',
@@ -843,7 +842,6 @@ export function GeneratedResultsView({
 
           {/* E. YOUTUBE RELEASE PREVIEW */}
           <YouTubePreview
-            brief={brief}
             sessionKey={sessionKey}
             selectedTitle={result.titleSuggestions[selectedTitleIndex] ?? ''}
             recommendedTitle={result.recommendedTitle}

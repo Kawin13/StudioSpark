@@ -40,33 +40,36 @@ export function isBriefFormDirty(form) {
 }
 
 export function updateBriefFormField(form, field, value) {
+  const safeForm = form && typeof form === 'object' ? { ...INITIAL_BRIEF_FORM, ...form } : { ...INITIAL_BRIEF_FORM };
+
   if (field === 'releaseType') {
-    if (value === form.releaseType) {
-      return form;
+    const normalizedType = value === 'film' ? 'film' : 'music';
+    if (normalizedType === safeForm.releaseType) {
+      return safeForm;
     }
 
     const keepGenre =
-      form.genre === CUSTOM_CATEGORY_VALUE || isPresetCategory(value, form.genre);
+      safeForm.genre === CUSTOM_CATEGORY_VALUE || isPresetCategory(normalizedType, safeForm.genre);
 
     return {
-      ...form,
-      releaseType: value,
-      genre: keepGenre ? form.genre : '',
-      customGenre: keepGenre ? form.customGenre : '',
+      ...safeForm,
+      releaseType: normalizedType,
+      genre: keepGenre ? safeForm.genre : '',
+      customGenre: keepGenre ? safeForm.customGenre : '',
     };
   }
 
   if (field === 'genre' && value !== CUSTOM_CATEGORY_VALUE) {
     return {
-      ...form,
-      genre: value,
+      ...safeForm,
+      genre: typeof value === 'string' ? value : '',
       customGenre: '',
     };
   }
 
   return {
-    ...form,
-    [field]: value,
+    ...safeForm,
+    [field]: typeof value === 'string' ? value : String(value ?? ''),
   };
 }
 

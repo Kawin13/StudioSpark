@@ -5,7 +5,6 @@ import { LoadingState } from './LoadingState.jsx';
 
 export function ResultWorkspace({
   status = 'idle',
-  brief = null,
   sessionKey = 'draft',
   sheetNumber = null,
   releaseTitle = '',
@@ -51,7 +50,6 @@ export function ResultWorkspace({
     return (
       <GeneratedResultsView
         result={generatedResult}
-        brief={brief}
         sessionKey={sessionKey}
         sheetNumber={sheetNumber}
         releaseTitle={releaseTitle}

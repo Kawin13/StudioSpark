@@ -91,7 +91,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Frontend** | React 19 (`19.1.0`), Vite 6 (`6.3.5`) | Component UI architecture, fast HMR, and dev-only Node middleware bridge |
 | **Styling & UI** | Tailwind CSS v4 (`@tailwindcss/vite` `4.1.4`), Lucide React (`0.511.0`) | Archival Studio Press `@theme` tokens (`Newsreader`, `Inter`, `JetBrains Mono`) and consistent crisp iconography |
-| **Backend** | Vercel Node.js Serverless Functions (`api/*.js`) | Isolates AI credentials, validates payloads (`16 KB`), enforces rate limits, and caps timeouts under `10s` |
+| **Backend** | Vercel Node.js Serverless Functions (`api/*.js`) | Isolates AI credentials, validates payloads (`16 KB`), enforces rate limits, and sets an 18s timeout under `25s` `maxDuration` |
 | **AI Integration** | Google Gen AI SDK (`@google/genai` `3.9.0`) | Structured JSON copy generation (`gemini-3.1-flash-lite`) |
 | **Persistence** | Browser `localStorage` (`studiospark:history:v1`) | Stores up to 25 versioned release sheets, unfinished drafts, and monotonic sheet numbers locally |
 | **Deployment** | Vercel (`vercel.json`) | Static Vite bundle (`dist/`) + serverless Node endpoints with security headers |
@@ -172,7 +172,7 @@ flowchart TB
    ```env
    GEMINI_API_KEY=your_api_key_here
    GEMINI_MODEL=gemini-3.1-flash-lite
-   GEMINI_TIMEOUT_MS=9000
+   GEMINI_TIMEOUT_MS=18000
    ```
 
 5. **Run development, lint, tests, and build:**
@@ -195,7 +195,7 @@ flowchart TB
 | :--- | :--- | :--- | :--- |
 | `GEMINI_API_KEY` | Server-side credential passed to `@google/genai` | **Yes** | Your Google AI Studio key |
 | `GEMINI_MODEL` | Text model ID or alias for `/api/generate` | No | `gemini-3.1-flash-lite` (supports `hydrogen`, `neon`, `carbon`, `argon` aliases) |
-| `GEMINI_TIMEOUT_MS` | Upstream request timeout in milliseconds | No | `9000` (clamped between `1000` and `9500` ms to stay under Vercel’s `10s` ceiling) |
+| `GEMINI_TIMEOUT_MS` | Upstream request timeout in milliseconds | No | `18000` (clamped between `1000` and `23000` ms to stay under Vercel’s `25s` ceiling) |
 
 ---
 
@@ -256,7 +256,7 @@ Generates a complete YouTube release package (`section: "all"`) or regenerates o
 | `429` | `RATE_LIMITED` | In-memory limiter (`15 req / 60s`) or upstream Gemini quota exceeded |
 | `500` | `SERVER_MISCONFIGURED` | Missing `GEMINI_API_KEY` on server |
 | `502` | `AI_AUTH_ERROR` / `AI_MODEL_UNAVAILABLE` / `AI_INCOMPLETE_RESPONSE` / `AI_MALFORMED_RESPONSE` / `AI_UPSTREAM_ERROR` | Invalid server key (`401`/`403`), bad model ID (`404`), safety block, malformed output, or upstream `5xx` |
-| `504` | `AI_TIMEOUT` | Upstream request exceeded `GEMINI_TIMEOUT_MS` (default `9,000ms`) |
+| `504` | `AI_TIMEOUT` | Upstream request exceeded `GEMINI_TIMEOUT_MS` (default `18,000ms`) |
 
 ---
 
@@ -318,7 +318,7 @@ StudioSpark/
 ├── eslint.config.js                    # ESLint 9 configuration
 ├── index.html                          # Document head, Newsreader/Inter/JetBrains Mono fonts, favicons
 ├── package.json                        # Project manifest and npm scripts
-├── vercel.json                         # Serverless 10s maxDuration & security headers
+├── vercel.json                         # Serverless 25s maxDuration & security headers
 └── vite.config.js                      # Vite + React + Tailwind v4 + local /api/generate bridge
 ```
 
@@ -346,8 +346,8 @@ StudioSpark is configured for **Vercel**:
 2. Configure **Project Settings → Environment Variables**:
    - `GEMINI_API_KEY` *(Required)*
    - `GEMINI_MODEL` *(Recommended: `gemini-3.1-flash-lite`)*
-   - `GEMINI_TIMEOUT_MS` *(Optional: `9000`)*
-3. Deploy. [`vercel.json`](vercel.json) configures `maxDuration: 10` for `api/generate.js`, and sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
+   - `GEMINI_TIMEOUT_MS` *(Optional: `18000`)*
+3. Deploy. [`vercel.json`](vercel.json) configures `maxDuration: 25` (supported on Vercel Fluid Compute) for `api/generate.js`, and sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
 4. **Live Application URL:** [https://studio-spark-ashy.vercel.app/](https://studio-spark-ashy.vercel.app/)
 
 ---

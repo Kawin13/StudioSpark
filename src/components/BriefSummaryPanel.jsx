@@ -12,7 +12,8 @@ function resolveGenreDisplay(brief) {
 }
 
 function SummaryRow({ label, value, placeholder = 'Not specified' }) {
-  const hasValue = Boolean(value && value.trim());
+  const stringVal = typeof value === 'string' ? value.trim() : '';
+  const hasValue = Boolean(stringVal);
 
   return (
     <div className="flex flex-col gap-0.5 py-2.5">
@@ -26,7 +27,7 @@ function SummaryRow({ label, value, placeholder = 'Not specified' }) {
             : 'text-[var(--text-muted)]'
         }`}
       >
-        {hasValue ? value.trim() : placeholder}
+        {hasValue ? stringVal : placeholder}
       </dd>
     </div>
   );

@@ -15,6 +15,7 @@ import { SegmentedControl } from './components/ui/SegmentedControl.jsx';
 import { ToastNotice } from './components/ui/ToastNotice.jsx';
 import { BodyText, DisplayHeading, Eyebrow } from './components/ui/Typography.jsx';
 import { useStudioShell } from './hooks/useStudioShell.js';
+import { toBriefFormState } from './utils/briefWorkflow.js';
 import { formatFullResultPackage, getSelectedTitle } from './utils/resultWorkspace.js';
 
 export default function App() {
@@ -78,6 +79,7 @@ export default function App() {
 
   const activeSession = sessions.find((item) => item.id === activeSessionId) || null;
   const activeSheetNumber = activeSession?.sheetNumber ?? null;
+  const displayedBrief = activeSession ? toBriefFormState(activeSession.brief) : brief;
 
   const activeSelectedTitle = generatedResult
     ? getSelectedTitle(generatedResult, selectedTitleIndex)
@@ -272,7 +274,7 @@ export default function App() {
               {/* Sticky Desktop Compact Brief Column */}
               <div className="hidden lg:sticky lg:top-[84px] lg:block lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto lg:pr-1">
                 <CompactBriefColumn
-                  brief={brief}
+                  brief={displayedBrief}
                   sheetNumber={activeSheetNumber}
                   isBusy={isSubmitting}
                   onEditBrief={() => setIsEditingBrief(true)}
@@ -308,13 +310,16 @@ export default function App() {
               >
                 <ResultWorkspace
                   status={status}
-                  brief={brief}
                   sessionKey={activeSessionId || 'draft'}
                   sheetNumber={activeSheetNumber}
-                  releaseTitle={brief.title}
-                  releaseType={brief.releaseType}
-                  creator={brief.creator}
-                  genre={brief.genre === '__custom__' ? brief.customGenre : brief.genre}
+                  releaseTitle={displayedBrief.title}
+                  releaseType={displayedBrief.releaseType}
+                  creator={displayedBrief.creator}
+                  genre={
+                    displayedBrief.genre === '__custom__'
+                      ? displayedBrief.customGenre
+                      : displayedBrief.genre
+                  }
                   generatedResult={generatedResult}
                   selectedTitleIndex={selectedTitleIndex}
                   recommendedTitleIndex={recommendedTitleIndex}
