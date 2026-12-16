@@ -22,7 +22,6 @@ An editorial AI release studio built for independent music labels, artists, and 
 ## Table of Contents
 
 - [Product Overview](#product-overview)
-- [Product Screenshots](#product-screenshots)
 - [Key Features](#key-features)
 - [How It Works](#how-it-works)
 - [Technology Stack](#technology-stack)
@@ -49,43 +48,6 @@ Creative teams preparing YouTube premieres, official visualizers, trailers, and 
 - **Built for Music & Film Studios:** Separates Music (`Single, EP, Album`) and Film (`Short, Trailer, Feature`) workflows with domain-specific categories, creator labels, and mood cues.
 - **Structured AI Output Only:** Enforces strict server-side Gemini JSON schemas so every generation returns five distinct strategic title angles, a recommended **AI Pick** with rationale, a hook-first description, and normalized hashtags—without inventing credits, dates, or URLs.
 - **Unified Editing & Safety:** Editing a title or switching the active **Export Title** updates the hero, preview, clipboard copy, and exported files simultaneously, while edit-aware confirmation dialogs and temporary **Undo** protect customized work from accidental loss.
-
----
-
-## Product Screenshots
-
-All screenshots below were captured directly from the running StudioSpark interface across desktop (`1440px`) and mobile (`375px`):
-
-<table>
-  <thead>
-    <tr>
-      <th width="50%">1. Brief Composer &amp; Live Spec</th>
-      <th width="50%">2. Generated Release Sheet</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><img src="docs/screenshots/01-brief-composer.png" alt="StudioSpark Brief Composer showing Music and Film mode selection, required fields, mood suggestions, and live Release Spec panel" /></td>
-      <td><img src="docs/screenshots/02-release-sheet.png" alt="StudioSpark Stage 2 Generated Release Sheet showing sticky Release Brief summary, Export Title hero, Creative Direction, and title strategies" /></td>
-    </tr>
-    <tr>
-      <td><strong>3. Five Title Strategies &amp; AI Pick</strong></td>
-      <td><strong>4. YouTube Watch Page Preview</strong></td>
-    </tr>
-    <tr>
-      <td><img src="docs/screenshots/03-title-strategies.png" alt="Five numbered YouTube title strategies with AI Pick badge, inline editors, rationales, and 70/100 character meters" /></td>
-      <td><img src="docs/screenshots/04-youtube-watch-preview.png" alt="YouTube Watch Page preview displaying 16:9 uploaded artwork, top 3 hashtags above editable title, creator metadata, and expandable description drawer" /></td>
-    </tr>
-    <tr>
-      <td><strong>5. YouTube Search Result Preview</strong></td>
-      <td><strong>6. Release Archive Drawer &amp; Mobile (375px)</strong></td>
-    </tr>
-    <tr>
-      <td><img src="docs/screenshots/05-youtube-search-preview.png" alt="YouTube Search Result preview with 16:9 thumbnail, scannable title, channel metadata, and description snippet" /></td>
-      <td><img src="docs/screenshots/06-history-archive.png" alt="Slide-over Saved Releases drawer with persistent sheet numbering and Music/Film badges" /><br /><br /><img src="docs/screenshots/07-mobile-results-375.png" alt="Mobile 375px responsive Release Sheet view with Brief/Release Sheet segmented navigation and zero horizontal overflow" width="260" /></td>
-    </tr>
-  </tbody>
-</table>
 
 ---
 
@@ -306,6 +268,14 @@ StudioSpark/
 │   ├── _lib/
 │   │   └── apiUtils.js                 # Shared 16 KB body reader, rate limiter, timeout clamp, error mapper
 │   └── generate.js                     # POST /api/generate serverless handler
+├── public/
+│   ├── assets/
+│   │   ├── studiospark-icon.png        # Extracted standalone clapperboard/play/spark brand icon
+│   │   └── studiospark-logo.png        # Official transparent horizontal StudioSpark wordmark
+│   ├── apple-touch-icon.png            # 180x180 warm-paper brand icon
+│   ├── favicon-16x16.png               # 16x16 browser tab icon
+│   ├── favicon-32x32.png               # 32x32 browser tab icon
+│   └── favicon.ico                     # Multi-size browser favicon
 ├── shared/
 │   └── releaseContract.js              # Isomorphic brief validator, constants, & Gemini JSON schemas
 ├── src/
@@ -343,15 +313,13 @@ StudioSpark/
 │   ├── releaseContract.test.js         # Shared schema and hashtag normalization tests
 │   ├── resultWorkspace.test.js         # Title length boundary (56/70/71/100/101), edit diff, & truncation tests
 │   └── storageAndExport.test.js        # Corrupted localStorage recovery, draft persistence, & export formatting
-├── docs/
-│   └── screenshots/                    # Verified desktop and 375px mobile application screenshots
 ├── .env.example                        # Environment variable template
-├── .gitignore                          # Git exclusions (.env*, dist, node_modules, .playwright-mcp)
+├── .gitignore                          # Git exclusions (.env*, dist, node_modules, .playwright-mcp, docs/screenshots)
 ├── eslint.config.js                    # ESLint 9 configuration
-├── index.html                          # Document head, Newsreader/Inter/JetBrains Mono fonts, favicon
+├── index.html                          # Document head, Newsreader/Inter/JetBrains Mono fonts, favicons
 ├── package.json                        # Project manifest and npm scripts
 ├── vercel.json                         # Serverless 10s maxDuration & security headers
-└── vite.config.js                      # Vite + React + Tailwind v4 + local /api/* bridge
+└── vite.config.js                      # Vite + React + Tailwind v4 + local /api/generate bridge
 ```
 
 ---
@@ -366,6 +334,7 @@ StudioSpark uses Node.js’s built-in test runner (`node --test`) and ESLint 9 w
   - HTTP guards (`405`, `413`, `400`), missing-key isolation (`500`), rate limiting (`429`), timeout mapping (`504`), malformed/incomplete responses (`502`), and transient `503` model fallback ([`generateApi.test.js`](tests/generateApi.test.js)).
   - Frontend request mapping ([`releaseApi.test.js`](tests/releaseApi.test.js)), title length boundaries (`56`, `70`, `71`, `100`, `101`), edit-detection diffing, word-safe truncation ([`resultWorkspace.test.js`](tests/resultWorkspace.test.js)), and `localStorage` corruption recovery, draft persistence, monotonic numbering, and export formatting ([`storageAndExport.test.js`](tests/storageAndExport.test.js)).
 - **Production Build (`npm run build`):** Produces the production bundle in `dist/` cleanly with zero server credentials bundled into client JavaScript.
+- **Browser & Responsive QA:** Verified in Playwright across `375px`, `390px`, `430px`, `768px`, `1024px`, `1280px`, and `1440px` viewports with real Gemini Music and Film generations, downloads, clipboard feedback, localStorage persistence, and zero horizontal overflow.
 
 ---
 
@@ -394,9 +363,8 @@ StudioSpark is configured for **Vercel**:
 
 ## Future Improvements
 
-- **Browser & Responsive Regression Verification:** Verified locally across `375px`, `390px`, `430px`, `768px`, `1024px`, `1280px`, and `1440px` viewports with real Gemini generations, downloads, clipboard feedback, localStorage persistence, and zero horizontal overflow.
 - **Distributed Rate Limiting:** Back `/api/generate` with Upstash Redis or Vercel KV for cross-instance enforcement.
-- **Thumbnail Export Packaging:** Allow downloading generated 16:9 artwork alongside `.md` / `.txt` release sheets inside a single `.zip` export bundle.
+- **Thumbnail Export Packaging:** Allow downloading uploaded 16:9 artwork alongside `.md` / `.txt` release sheets inside a single `.zip` export bundle.
 - **Channel Profile Presets:** Let studio teams save reusable creator names, default language preferences, and boilerplate credit blocks locally.
 
 ---
